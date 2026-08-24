@@ -1,0 +1,693 @@
+@page "/casa"
+@using System.ComponentModel.DataAnnotations
+
+<PageTitle>Contas da casa — Gestão Financeira</PageTitle>
+
+<div class="pagina-topo">
+    <div>
+        <h2>Contas da casa</h2>
+        <p>Cadastre as despesas domésticas com fornecedor, responsável, consumo medido e rateio entre os moradores.</p>
+    </div>
+    <div class="linha linha-fim">
+        <button type="button" class="chip @(_apenasAbertas ? "ativo" : null)" @onclick="() => _apenasAbertas = !_apenasAbertas">
+            <Icone Nome="filtro" /> Apenas em aberto
+        </button>
+        <button type="button" class="chip @(_apenasEssenciais ? "ativo" : null)" @onclick="() => _apenasEssenciais = !_apenasEssenciais">
+            <Icone Nome="casa" /> Só essenciais
+        </button>
+    </div>
+</div>
+
+<div class="pilha">
+    @if (_aviso is not null)
+    {
+        <div class="aviso aviso-ok">
+            <Icone Nome="ok" /> @_aviso
+        </div>
+    }
+
+    <section class="grade grade-4">
+        <CartaoKpi Rotulo="Custo da casa no mês" Valor="@Formato.Moeda(TotalDoMes)"
+                   Cor="ciano" IconeNome="casa"
+                   Nota="@($"{FaturasDoMes.Count} contas em {Formato.MesAno(_competencia)}")" />
+        <CartaoKpi Rotulo="Já pago" Valor="@Formato.Moeda(TotalPago)"
+                   Cor="alta" IconeNome="ok"
+                   Nota="@($"{PercentualQuitado:N0}% do mês quitado")" />
+        <CartaoKpi Rotulo="Em aberto" Valor="@Formato.Moeda(TotalEmAberto)"
+                   Cor="ambar" IconeNome="calendario" DestacarValor="true"
+                   Nota="@RotuloProximoVencimento" />
+        <CartaoKpi Rotulo="Atrasado" Valor="@Formato.Moeda(TotalAtrasado)"
+                   Cor="baixa" IconeNome="alerta" DestacarValor="true"
+                   Nota="@($"{QuantidadeAtrasada} conta(s) vencida(s)")" />
+    </section>
+
+    <section class="grade grade-2-1">
+        <div class="pilha">
+            <Cartao Titulo="@($"Contas de {Formato.MesAno(_competencia)}")"
+                    Legenda="Informe o valor real da fatura e dê baixa no pagamento"
+                    SemEspaco="true">
+                <Acoes>
+                    <button type="button" class="btn btn-sm btn-fantasma" @onclick="() => MudarMes(-1)">
+                        <Icone Nome="seta-baixo" /> Anterior
+                    </button>
+                    <button type="button" class="btn btn-sm btn-fantasma" @onclick="() => MudarMes(1)">
+                        Próximo <Icone Nome="seta-cima" />
+                    </button>
+                </Acoes>
+                <ChildContent>
+                    <div class="tabela-wrap">
+                        <table class="tabela">
+                            <thead>
+                                <tr>
+                                    <th>Conta</th>
+                                    <th>Responsável</th>
+                                    <th>Debita em</th>
+                                    <th class="cen">Vence</th>
+                                    <th class="dir">Previsto</th>
+                                    <th class="dir">Valor real</th>
+                                    <th class="cen">Consumo</th>
+                                    <th class="cen">Situação</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (FaturasVisiveis.Count == 0)
+                                {
+                                    <tr class="tabela-vazia">
+                                        <td colspan="9">
+                                            <EstadoVazio Titulo="Nenhuma conta neste filtro"
+                                                         Descricao="Ajuste os filtros acima ou cadastre uma nova conta da casa."
+                                                         IconeNome="casa" />
+                                        </td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    @foreach (var linha in FaturasVisiveis)
+                                    {
+                                        <tr @key="linha.Conta.Id">
+                                            <td>
+                                                <div class="linha-conta">
+                                                    <span class="casa-icone f-@Formato.CorCasa(linha.Conta.Tipo)">
+                                                        <Icone Nome="@Formato.IconeCasa(linha.Conta.Tipo)" />
+                                                    </span>
+                                                    <div style="min-width:0">
+                                                        <div class="titulo">@linha.Conta.Nome</div>
+                                                        <div class="meta">
+                                                            @Formato.Rotulo(linha.Conta.Tipo)
+                                                            @if (!string.IsNullOrWhiteSpace(linha.Conta.Fornecedor))
+                                                            {
+                                                                <span> • @linha.Conta.Fornecedor</span>
+                                                            }
+                                                            @if (linha.Conta.DebitoAutomatico)
+                                                            {
+                                                                <span class="tag-casa">débito automático</span>
+                                                            }
+                                                            @if (!linha.Conta.Essencial)
+                                                            {
+                                                                <span class="tag-casa tag-suave">supérfluo</span>
+                                                            }
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="badge-st f-@DadosExemplo.CorMorador(linha.Conta.ResponsavelId)">
+                                                    @DadosExemplo.NomeMorador(linha.Conta.ResponsavelId)
+                                                </span>
+                                            </td>
+                                            <td class="meta">@DadosExemplo.NomeConta(linha.Conta.ContaId)</td>
+                                            <td class="cen num">@Formato.DataCurta(linha.Fatura.Vencimento)</td>
+                                            <td class="dir num c-suave">@Formato.Moeda(linha.Conta.ValorPrevisto)</td>
+                                            <td class="dir">
+                                                <input type="number" step="0.01" class="entrada-valor num"
+                                                       value="@linha.Fatura.Valor"
+                                                       @onchange="e => AtualizarValor(linha.Fatura, e.Value?.ToString())" />
+                                            </td>
+                                            <td class="cen">
+                                                @if (linha.Conta.TemMedicao)
+                                                {
+                                                    <span class="consumo-celula">
+                                                        <input type="number" step="1" class="entrada-valor entrada-curta num"
+                                                               value="@linha.Fatura.Consumo"
+                                                               @onchange="e => AtualizarConsumo(linha.Fatura, e.Value?.ToString())" />
+                                                        <span class="meta">@linha.Conta.UnidadeConsumo</span>
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="c-fraco">—</span>
+                                                }
+                                            </td>
+                                            <td class="cen">
+                                                <span class="badge-st @Formato.ClasseStatus(linha.Fatura.Status)">
+                                                    @Formato.Rotulo(linha.Fatura.Status)
+                                                </span>
+                                            </td>
+                                            <td class="dir">
+                                                <div class="linha linha-fim">
+                                                    <button type="button"
+                                                            class="btn btn-sm @(linha.Fatura.Status == StatusPagamento.Pago ? "btn-fantasma" : "btn-alta")"
+                                                            @onclick="() => AlternarPagamento(linha.Fatura)">
+                                                        @(linha.Fatura.Status == StatusPagamento.Pago ? "Reabrir" : "Dar baixa")
+                                                    </button>
+                                                    <button type="button" class="btn btn-icone" title="Excluir conta"
+                                                            @onclick="() => ExcluirConta(linha.Conta)">
+                                                        <Icone Nome="lixeira" />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </ChildContent>
+            </Cartao>
+
+            <div class="grade grade-2">
+                <Cartao Titulo="Onde vai o dinheiro da casa" Legenda="@($"Distribuição de {Formato.MesAno(_competencia)}")">
+                    <GraficoDonut Fatias="FatiasPorTipo" RotuloCentro="Casa" />
+                </Cartao>
+
+                <Cartao Titulo="Consumo medido" Legenda="Variação sobre o mês anterior" SemEspaco="true">
+                    @if (ConsumosDoMes.Count == 0)
+                    {
+                        <EstadoVazio Titulo="Nenhuma conta com medição"
+                                     Descricao="Informe a unidade (kWh, m³, GB) ao cadastrar a conta."
+                                     IconeNome="raio" />
+                    }
+                    else
+                    {
+                        <div class="lista">
+                            @foreach (var consumo in ConsumosDoMes)
+                            {
+                                <div class="lista-item">
+                                    <span class="casa-icone f-@Formato.CorCasa(consumo.Tipo)">
+                                        <Icone Nome="@Formato.IconeCasa(consumo.Tipo)" />
+                                    </span>
+                                    <div style="min-width:0;flex:1">
+                                        <div class="titulo">@consumo.Nome</div>
+                                        <div class="meta">@Formato.Consumo(consumo.Atual, consumo.Unidade) no mês</div>
+                                    </div>
+                                    <div style="text-align:right">
+                                        <div class="num" style="font-weight:600">@Formato.Moeda(consumo.Valor)</div>
+                                        @if (consumo.Anterior > 0)
+                                        {
+                                            <div class="var-pct @Formato.ClasseVariacao(consumo.VariacaoPct)">
+                                                @Formato.SetaVariacao(consumo.VariacaoPct) @Formato.Percentual(Math.Abs(consumo.VariacaoPct))
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="meta">sem histórico</div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </Cartao>
+            </div>
+        </div>
+
+        <div class="pilha">
+            <Cartao Titulo="Nova conta da casa" Legenda="A conta passa a gerar uma fatura por competência">
+                <EditForm Model="_form" OnValidSubmit="SalvarConta">
+                    <DataAnnotationsValidator />
+
+                    <div class="form-grade">
+                        <div class="campo" style="grid-column: 1 / -1">
+                            <label for="casa-nome">Nome da conta</label>
+                            <InputText id="casa-nome" @bind-Value="_form.Nome" placeholder="Ex.: Energia elétrica" />
+                            <ValidationMessage For="() => _form.Nome" />
+                        </div>
+
+                        <div class="campo">
+                            <label for="casa-tipo">Tipo de despesa</label>
+                            <InputSelect id="casa-tipo" @bind-Value="_form.Tipo">
+                                @foreach (var tipo in Enum.GetValues<TipoContaCasa>())
+                                {
+                                    <option value="@tipo">@Formato.Rotulo(tipo)</option>
+                                }
+                            </InputSelect>
+                        </div>
+
+                        <div class="campo">
+                            <label for="casa-fornecedor">Fornecedor</label>
+                            <InputText id="casa-fornecedor" @bind-Value="_form.Fornecedor" placeholder="Ex.: Enel, Sabesp" />
+                        </div>
+
+                        <div class="campo">
+                            <label for="casa-instalacao">Nº instalação / cliente</label>
+                            <InputText id="casa-instalacao" @bind-Value="_form.NumeroInstalacao" placeholder="Opcional" />
+                        </div>
+
+                        <div class="campo">
+                            <label for="casa-valor">Valor previsto (R$)</label>
+                            <InputNumber id="casa-valor" @bind-Value="_form.ValorPrevisto" step="0.01" placeholder="0,00" />
+                            <ValidationMessage For="() => _form.ValorPrevisto" />
+                        </div>
+
+                        <div class="campo">
+                            <label for="casa-dia">Dia do vencimento</label>
+                            <InputNumber id="casa-dia" @bind-Value="_form.DiaVencimento" min="1" max="31" />
+                            <ValidationMessage For="() => _form.DiaVencimento" />
+                        </div>
+
+                        <div class="campo">
+                            <label for="casa-recorrencia">Recorrência</label>
+                            <InputSelect id="casa-recorrencia" @bind-Value="_form.Recorrencia">
+                                @foreach (var recorrencia in Enum.GetValues<Recorrencia>())
+                                {
+                                    <option value="@recorrencia">@Formato.Rotulo(recorrencia)</option>
+                                }
+                            </InputSelect>
+                        </div>
+
+                        <div class="campo">
+                            <label for="casa-responsavel">Responsável</label>
+                            <InputSelect id="casa-responsavel" @bind-Value="_form.ResponsavelId">
+                                <option value="0">Selecione...</option>
+                                @foreach (var morador in DadosExemplo.Moradores)
+                                {
+                                    <option value="@morador.Id">@morador.Nome (@morador.Papel)</option>
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="() => _form.ResponsavelId" />
+                        </div>
+
+                        <div class="campo">
+                            <label for="casa-conta">Conta que debita</label>
+                            <InputSelect id="casa-conta" @bind-Value="_form.ContaId">
+                                <option value="0">Selecione...</option>
+                                @foreach (var conta in DadosExemplo.Contas)
+                                {
+                                    <option value="@conta.Id">@conta.Nome</option>
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="() => _form.ContaId" />
+                        </div>
+
+                        <div class="campo">
+                            <label for="casa-forma">Forma de pagamento</label>
+                            <InputSelect id="casa-forma" @bind-Value="_form.Forma">
+                                @foreach (var forma in Enum.GetValues<FormaPagamento>())
+                                {
+                                    <option value="@forma">@Formato.Rotulo(forma)</option>
+                                }
+                            </InputSelect>
+                        </div>
+
+                        <div class="campo">
+                            <label for="casa-unidade">Unidade de consumo</label>
+                            <InputSelect id="casa-unidade" @bind-Value="_form.UnidadeConsumo">
+                                <option value="">Sem medição</option>
+                                <option value="kWh">kWh (energia)</option>
+                                <option value="m³">m³ (água / gás)</option>
+                                <option value="GB">GB (dados)</option>
+                            </InputSelect>
+                            <span class="ajuda">Habilita o acompanhamento de consumo</span>
+                        </div>
+
+                        <div class="campo campo-inline" style="grid-column: 1 / -1">
+                            <InputCheckbox id="casa-debito" @bind-Value="_form.DebitoAutomatico" />
+                            <label for="casa-debito">Débito automático na conta escolhida</label>
+                        </div>
+
+                        <div class="campo campo-inline" style="grid-column: 1 / -1">
+                            <InputCheckbox id="casa-essencial" @bind-Value="_form.Essencial" />
+                            <label for="casa-essencial">Despesa essencial (não entra em corte de gastos)</label>
+                        </div>
+
+                        <div class="campo" style="grid-column: 1 / -1">
+                            <label for="casa-obs">Observação</label>
+                            <InputTextArea id="casa-obs" @bind-Value="_form.Observacao"
+                                           placeholder="Informações complementares (opcional)" />
+                        </div>
+                    </div>
+
+                    <div class="linha" style="margin-top:18px">
+                        <button type="submit" class="btn btn-primario">
+                            <Icone Nome="ok" /> Salvar conta
+                        </button>
+                        <button type="button" class="btn btn-fantasma" @onclick="LimparFormulario">
+                            <Icone Nome="fechar" /> Limpar
+                        </button>
+                    </div>
+                </EditForm>
+            </Cartao>
+
+            <Cartao Titulo="Rateio entre moradores"
+                    Legenda="@($"Custo total de {Formato.Moeda(TotalDoMes)} no mês")" SemEspaco="true">
+                <div class="lista">
+                    @foreach (var morador in DadosExemplo.Moradores)
+                    {
+                        <div class="lista-item morador-item">
+                            <div class="linha-conta">
+                                <span class="casa-icone f-@morador.Cor"><Icone Nome="pessoa" /></span>
+                                <div style="min-width:0;flex:1">
+                                    <div class="titulo">@morador.Nome</div>
+                                    <div class="meta">@morador.Papel • @ContasDoResponsavel(morador.Id) conta(s) sob responsabilidade</div>
+                                </div>
+                                <div style="text-align:right">
+                                    <div class="num" style="font-weight:600">@Formato.Moeda(CotaDoMorador(morador))</div>
+                                    <div class="meta num">@Formato.Numero(morador.CotaRateioPct, 0)% do total</div>
+                                </div>
+                            </div>
+                            <div class="barra">
+                                <span style="width:@((int)Math.Clamp(morador.CotaRateioPct, 0, 100))%; background: var(--@morador.Cor)"></span>
+                            </div>
+                            @if (morador.RendaMensal > 0)
+                            {
+                                <div class="meta">
+                                    Compromete
+                                    <b class="@ClasseComprometimento(ComprometimentoRenda(morador))">@Formato.Numero(ComprometimentoRenda(morador), 0)%</b>
+                                    da renda de @Formato.Moeda(morador.RendaMensal)
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </Cartao>
+
+            <Cartao Titulo="Resumo por natureza" Legenda="Essenciais, supérfluos e automáticos">
+                <div class="pilha">
+                    <div class="resumo-natureza">
+                        <span class="badge-st f-alta sem-ponto">Essenciais</span>
+                        <span class="num">@Formato.Moeda(TotalEssenciais)</span>
+                    </div>
+                    <div class="resumo-natureza">
+                        <span class="badge-st f-ambar sem-ponto">Supérfluos</span>
+                        <span class="num">@Formato.Moeda(TotalSuperfluos)</span>
+                    </div>
+                    <div class="resumo-natureza">
+                        <span class="badge-st f-ciano sem-ponto">Débito automático</span>
+                        <span class="num">@Formato.Moeda(TotalDebitoAutomatico)</span>
+                    </div>
+                </div>
+            </Cartao>
+        </div>
+    </section>
+</div>
+
+@code {
+    private static readonly DateOnly Hoje = DateOnly.FromDateTime(DateTime.Today);
+
+    private DateOnly _competencia = DadosExemplo.CompetenciaAtual;
+    private bool _apenasAbertas;
+    private bool _apenasEssenciais;
+    private string? _aviso;
+    private FormularioContaCasa _form = new();
+
+    // ----- Faturas do mes -------------------------------------------------
+
+    /// <summary>
+    /// Contas ativas com a fatura da competencia selecionada. Faturas de meses
+    /// ainda nao gerados sao criadas na hora, para que navegar no tempo funcione.
+    /// </summary>
+    private List<LinhaCasa> FaturasDoMes => DadosExemplo.ContasCasa
+        .Where(c => c.Ativa && CobraNaCompetencia(c))
+        .Select(c => new LinhaCasa(c, ObterOuCriarFatura(c)))
+        .OrderBy(l => l.Fatura.Vencimento)
+        .ToList();
+
+    private List<LinhaCasa> FaturasVisiveis => FaturasDoMes
+        .Where(l => !_apenasAbertas || l.Fatura.Status != StatusPagamento.Pago)
+        .Where(l => !_apenasEssenciais || l.Conta.Essencial)
+        .ToList();
+
+    /// <summary>A conta so aparece nos meses em que ela realmente e cobrada.</summary>
+    private bool CobraNaCompetencia(ContaCasa conta)
+    {
+        if (conta.Recorrencia == Recorrencia.Avulsa)
+        {
+            return DadosExemplo.FaturasCasa
+                .Any(f => f.ContaCasaId == conta.Id && f.Competencia == _competencia);
+        }
+
+        var passo = Formato.MesesEntreCobrancas(conta.Recorrencia);
+        if (passo == 1)
+        {
+            return true;
+        }
+
+        var meses = (_competencia.Year - DadosExemplo.CompetenciaAtual.Year) * 12
+                    + _competencia.Month - DadosExemplo.CompetenciaAtual.Month;
+        return meses % passo == 0;
+    }
+
+    private FaturaCasa ObterOuCriarFatura(ContaCasa conta)
+    {
+        var existente = DadosExemplo.FaturasCasa
+            .FirstOrDefault(f => f.ContaCasaId == conta.Id && f.Competencia == _competencia);
+
+        if (existente is not null)
+        {
+            return existente;
+        }
+
+        var vencimento = DadosExemplo.VencimentoNoMes(conta, _competencia);
+        var nova = new FaturaCasa
+        {
+            Id = DadosExemplo.NovaFaturaCasaId(),
+            ContaCasaId = conta.Id,
+            Competencia = _competencia,
+            Valor = conta.ValorPrevisto,
+            Vencimento = vencimento,
+            Status = vencimento < Hoje ? StatusPagamento.Atrasado : StatusPagamento.Pendente
+        };
+
+        DadosExemplo.FaturasCasa.Add(nova);
+        return nova;
+    }
+
+    // ----- Indicadores ----------------------------------------------------
+
+    private decimal TotalDoMes => FaturasDoMes.Sum(l => l.Fatura.Valor);
+
+    private decimal TotalPago => FaturasDoMes
+        .Where(l => l.Fatura.Status == StatusPagamento.Pago)
+        .Sum(l => l.Fatura.Valor);
+
+    private decimal TotalEmAberto => FaturasDoMes
+        .Where(l => l.Fatura.Status != StatusPagamento.Pago)
+        .Sum(l => l.Fatura.Valor);
+
+    private decimal TotalAtrasado => FaturasDoMes
+        .Where(l => l.Fatura.Status == StatusPagamento.Atrasado)
+        .Sum(l => l.Fatura.Valor);
+
+    private int QuantidadeAtrasada => FaturasDoMes
+        .Count(l => l.Fatura.Status == StatusPagamento.Atrasado);
+
+    private decimal PercentualQuitado
+    {
+        get
+        {
+            var total = TotalDoMes;
+            return total == 0 ? 0 : TotalPago / total * 100;
+        }
+    }
+
+    private string RotuloProximoVencimento
+    {
+        get
+        {
+            var proxima = FaturasDoMes
+                .Where(l => l.Fatura.Status != StatusPagamento.Pago)
+                .OrderBy(l => l.Fatura.Vencimento)
+                .FirstOrDefault();
+
+            return proxima is null
+                ? "Tudo quitado neste mês"
+                : $"Próxima: {proxima.Conta.Nome} em {Formato.DataCurta(proxima.Fatura.Vencimento)}";
+        }
+    }
+
+    private decimal TotalEssenciais => FaturasDoMes
+        .Where(l => l.Conta.Essencial)
+        .Sum(l => l.Fatura.Valor);
+
+    private decimal TotalSuperfluos => FaturasDoMes
+        .Where(l => !l.Conta.Essencial)
+        .Sum(l => l.Fatura.Valor);
+
+    private decimal TotalDebitoAutomatico => FaturasDoMes
+        .Where(l => l.Conta.DebitoAutomatico)
+        .Sum(l => l.Fatura.Valor);
+
+    private IReadOnlyList<Fatia> FatiasPorTipo => FaturasDoMes
+        .GroupBy(l => l.Conta.Tipo)
+        .Select(g => new Fatia(Formato.Rotulo(g.Key), g.Sum(l => l.Fatura.Valor), Formato.CorCasa(g.Key)))
+        .OrderByDescending(f => f.Valor)
+        .ToList();
+
+    private List<ResumoConsumo> ConsumosDoMes => FaturasDoMes
+        .Where(l => l.Conta.TemMedicao)
+        .Select(l => new ResumoConsumo(
+            l.Conta.Nome,
+            l.Conta.Tipo,
+            l.Conta.UnidadeConsumo,
+            l.Fatura.Valor,
+            l.Fatura.Consumo,
+            ConsumoAnterior(l.Conta)))
+        .ToList();
+
+    private decimal ConsumoAnterior(ContaCasa conta)
+    {
+        var anterior = _competencia.AddMonths(-Formato.MesesEntreCobrancas(conta.Recorrencia));
+        return DadosExemplo.FaturasCasa
+            .FirstOrDefault(f => f.ContaCasaId == conta.Id && f.Competencia == anterior)?.Consumo ?? 0m;
+    }
+
+    private int ContasDoResponsavel(int moradorId) => DadosExemplo.ContasCasa
+        .Count(c => c.Ativa && c.ResponsavelId == moradorId);
+
+    private decimal CotaDoMorador(Morador morador) => TotalDoMes * morador.CotaRateioPct / 100m;
+
+    private decimal ComprometimentoRenda(Morador morador) =>
+        morador.RendaMensal == 0 ? 0 : CotaDoMorador(morador) / morador.RendaMensal * 100;
+
+    /// <summary>Faixas usuais de comprometimento de renda com moradia: ate 25% confortavel, acima de 40% critico.</summary>
+    private static string ClasseComprometimento(decimal percentual) => percentual switch
+    {
+        >= 40 => "c-baixa",
+        >= 25 => "c-ambar",
+        _ => "c-alta"
+    };
+
+    // ----- Acoes ----------------------------------------------------------
+
+    private void MudarMes(int passo)
+    {
+        _competencia = _competencia.AddMonths(passo);
+        _aviso = null;
+    }
+
+    private static void AlternarPagamento(FaturaCasa fatura)
+    {
+        if (fatura.Status == StatusPagamento.Pago)
+        {
+            fatura.Status = fatura.Vencimento < Hoje ? StatusPagamento.Atrasado : StatusPagamento.Pendente;
+            fatura.PagoEm = null;
+        }
+        else
+        {
+            fatura.Status = StatusPagamento.Pago;
+            fatura.PagoEm = Hoje;
+        }
+    }
+
+    private static void AtualizarValor(FaturaCasa fatura, string? texto)
+    {
+        if (decimal.TryParse(texto, out var valor) && valor >= 0)
+        {
+            fatura.Valor = valor;
+        }
+    }
+
+    private static void AtualizarConsumo(FaturaCasa fatura, string? texto)
+    {
+        if (decimal.TryParse(texto, out var consumo) && consumo >= 0)
+        {
+            fatura.Consumo = consumo;
+        }
+    }
+
+    private void ExcluirConta(ContaCasa conta)
+    {
+        DadosExemplo.ContasCasa.Remove(conta);
+        DadosExemplo.FaturasCasa.RemoveAll(f => f.ContaCasaId == conta.Id);
+        _aviso = $"Conta \"{conta.Nome}\" removida.";
+    }
+
+    private void SalvarConta()
+    {
+        var conta = new ContaCasa
+        {
+            Id = DadosExemplo.NovaContaCasaId(),
+            Nome = _form.Nome.Trim(),
+            Tipo = _form.Tipo,
+            Fornecedor = _form.Fornecedor.Trim(),
+            NumeroInstalacao = _form.NumeroInstalacao.Trim(),
+            ValorPrevisto = _form.ValorPrevisto,
+            DiaVencimento = _form.DiaVencimento,
+            Recorrencia = _form.Recorrencia,
+            ContaId = _form.ContaId,
+            Forma = _form.Forma,
+            DebitoAutomatico = _form.DebitoAutomatico,
+            Essencial = _form.Essencial,
+            ResponsavelId = _form.ResponsavelId,
+            UnidadeConsumo = _form.UnidadeConsumo,
+            Observacao = _form.Observacao.Trim()
+        };
+
+        DadosExemplo.ContasCasa.Add(conta);
+
+        // Gera ja a fatura da competencia aberta para a conta aparecer na tabela.
+        ObterOuCriarFatura(conta);
+
+        _aviso = $"Conta \"{conta.Nome}\" cadastrada para {Formato.Moeda(conta.ValorPrevisto)} todo dia {conta.DiaVencimento}.";
+        _form = new FormularioContaCasa();
+    }
+
+    private void LimparFormulario()
+    {
+        _form = new FormularioContaCasa();
+        _aviso = null;
+    }
+
+    // ----- Tipos de apoio -------------------------------------------------
+
+    private sealed record LinhaCasa(ContaCasa Conta, FaturaCasa Fatura);
+
+    private sealed record ResumoConsumo(
+        string Nome,
+        TipoContaCasa Tipo,
+        string Unidade,
+        decimal Valor,
+        decimal Atual,
+        decimal Anterior)
+    {
+        public decimal VariacaoPct => Anterior == 0 ? 0 : (Atual - Anterior) / Anterior * 100;
+    }
+
+    private sealed class FormularioContaCasa
+    {
+        [Required(ErrorMessage = "Informe o nome da conta.")]
+        [StringLength(60, ErrorMessage = "Use no máximo 60 caracteres.")]
+        public string Nome { get; set; } = string.Empty;
+
+        public TipoContaCasa Tipo { get; set; } = TipoContaCasa.Energia;
+
+        [StringLength(60)]
+        public string Fornecedor { get; set; } = string.Empty;
+
+        [StringLength(40)]
+        public string NumeroInstalacao { get; set; } = string.Empty;
+
+        [Range(0.01, 1_000_000, ErrorMessage = "O valor previsto deve ser maior que zero.")]
+        public decimal ValorPrevisto { get; set; }
+
+        [Range(1, 31, ErrorMessage = "O dia deve estar entre 1 e 31.")]
+        public int DiaVencimento { get; set; } = 10;
+
+        public Recorrencia Recorrencia { get; set; } = Recorrencia.Mensal;
+
+        [Range(1, int.MaxValue, ErrorMessage = "Selecione o responsável.")]
+        public int ResponsavelId { get; set; }
+
+        [Range(1, int.MaxValue, ErrorMessage = "Selecione a conta que debita.")]
+        public int ContaId { get; set; }
+
+        public FormaPagamento Forma { get; set; } = FormaPagamento.Boleto;
+        public bool DebitoAutomatico { get; set; }
+        public bool Essencial { get; set; } = true;
+        public string UnidadeConsumo { get; set; } = string.Empty;
+
+        [StringLength(200)]
+        public string Observacao { get; set; } = string.Empty;
+    }
+}

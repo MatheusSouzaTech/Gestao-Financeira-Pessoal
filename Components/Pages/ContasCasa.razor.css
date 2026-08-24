@@ -1,0 +1,91 @@
+/* Identificacao da conta dentro da tabela e das listas. */
+.linha-conta {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+}
+
+.casa-icone {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 30px;
+}
+
+.casa-icone ::deep svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* Marcador leve para atributos do contrato (debito automatico, superfluo). */
+.tag-casa {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: var(--raio-pill);
+    background: var(--ciano-fraco);
+    color: var(--ciano-500);
+    font-size: .68rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.tag-casa.tag-suave {
+    background: var(--ambar-fraco);
+    color: var(--ambar);
+}
+
+/* Campos editaveis direto na tabela (valor real e leitura do medidor). */
+.entrada-valor {
+    width: 108px;
+    padding: 6px 8px;
+    background: var(--superficie-2);
+    border: 1px solid var(--borda);
+    border-radius: var(--raio-sm);
+    color: var(--texto);
+    font-size: .84rem;
+    text-align: right;
+}
+
+.entrada-valor:focus {
+    outline: none;
+    border-color: var(--ciano-600);
+    background: var(--superficie-3);
+}
+
+.entrada-curta {
+    width: 72px;
+}
+
+.consumo-celula {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Item do rateio: cabecalho, barra de participacao e nota da renda. */
+.morador-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+}
+
+.resumo-natureza {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.resumo-natureza .num {
+    font-weight: 600;
+}
+
+@media (max-width: 760px) {
+    .entrada-valor {
+        width: 88px;
+    }
+}
