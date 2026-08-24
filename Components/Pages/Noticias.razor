@@ -1,0 +1,222 @@
+@page "/noticias"
+
+<PageTitle>Notícias de mercado — Gestão Financeira</PageTitle>
+
+<div class="pagina-topo">
+    <div>
+        <h2>Notícias de mercado</h2>
+        <p>Manchetes de bolsa, câmbio e macroeconomia consolidadas em um único feed.</p>
+    </div>
+    <div class="linha linha-fim">
+        <span class="meta">Atualizado @Formato.TempoRelativo(_atualizadoEm)</span>
+        <button type="button" class="btn btn-neutro btn-sm" disabled="@_carregando" @onclick="Atualizar">
+            <Icone Nome="atualizar" /> @(_carregando ? "Atualizando..." : "Atualizar")
+        </button>
+    </div>
+</div>
+
+<div class="grade grade-2-1">
+    <div class="pilha">
+        <Cartao>
+            <div class="pilha">
+                <div class="campo">
+                    <div class="busca-campo">
+                        <Icone Nome="busca" />
+                        <input type="search" placeholder="Buscar por título, resumo ou ticker..."
+                               @bind="_busca" @bind:event="oninput" />
+                    </div>
+                </div>
+
+                <div class="linha">
+                    @foreach (var categoria in Categorias)
+                    {
+                        <button type="button" class="chip @(_categoria == categoria ? "ativo" : null)"
+                                @onclick="() => _categoria = categoria">
+                            @categoria
+                        </button>
+                    }
+                </div>
+            </div>
+        </Cartao>
+
+        @if (_carregando)
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                <div class="card">
+                    <div class="card-corpo pilha">
+                        <div class="skeleton" style="height:14px;width:30%"></div>
+                        <div class="skeleton" style="height:20px;width:85%"></div>
+                        <div class="skeleton" style="height:14px;width:100%"></div>
+                        <div class="skeleton" style="height:14px;width:70%"></div>
+                    </div>
+                </div>
+            }
+        }
+        else if (NoticiasFiltradas.Count == 0)
+        {
+            <Cartao>
+                <EstadoVazio Titulo="Nenhuma notícia encontrada"
+                             Descricao="Tente outro termo de busca ou remova o filtro de categoria." />
+            </Cartao>
+        }
+        else
+        {
+            @foreach (var noticia in NoticiasFiltradas)
+            {
+                <article class="noticia @(noticia.Destaque ? "destaque" : null)" @key="noticia.Titulo">
+                    <div class="noticia-meta">
+                        <span class="badge-st @Formato.ClasseSentimento(noticia.Sentimento)">
+                            @Formato.Rotulo(noticia.Sentimento)
+                        </span>
+                        <span class="fonte">@noticia.Fonte</span>
+                        <span class="c-fraco">•</span>
+                        <span class="c-fraco">@noticia.Categoria</span>
+                        <span class="linha-fim c-fraco">
+                            <Icone Nome="relogio" /> @Formato.TempoRelativo(noticia.PublicadoEm)
+                        </span>
+                    </div>
+
+                    <h3>@noticia.Titulo</h3>
+                    <p>@noticia.Resumo</p>
+
+                    <div class="noticia-rodape">
+                        @foreach (var ticker in noticia.Tickers)
+                        {
+                            <span class="ticker">@ticker</span>
+                        }
+                        <a class="linha-fim" href="@noticia.Url" target="_blank" rel="noopener">
+                            Ler na fonte <Icone Nome="link" />
+                        </a>
+                    </div>
+                </article>
+            }
+        }
+    </div>
+
+    <div class="pilha">
+        <Cartao Titulo="Termômetro do dia" Legenda="Sentimento das manchetes filtradas">
+            <div class="pilha">
+                @foreach (var (sentimento, quantidade) in ContagemPorSentimento)
+                {
+                    <div class="pilha" style="gap:6px">
+                        <div class="linha">
+                            <span class="badge-st @Formato.ClasseSentimento(sentimento)">@Formato.Rotulo(sentimento)</span>
+                            <span class="linha-fim num c-suave">@quantidade</span>
+                        </div>
+                        <div class="barra">
+                            <span style="width:@Proporcao(quantidade)%; background: var(--@CorSentimento(sentimento))"></span>
+                        </div>
+                    </div>
+                }
+            </div>
+        </Cartao>
+
+        <Cartao Titulo="Ativos mais citados" Legenda="Nas notícias em exibição" SemEspaco="true">
+            @if (TickersMaisCitados.Count == 0)
+            {
+                <EstadoVazio Titulo="Nenhum ativo citado" IconeNome="etiqueta" />
+            }
+            else
+            {
+                <div class="lista">
+                    @foreach (var (ticker, quantidade) in TickersMaisCitados)
+                    {
+                        <div class="lista-item">
+                            <span class="titulo">@ticker</span>
+                            <span class="linha-fim meta">@quantidade @(quantidade == 1 ? "menção" : "menções")</span>
+                        </div>
+                    }
+                </div>
+            }
+        </Cartao>
+
+        <Cartao Titulo="Fontes monitoradas" Legenda="@($"{Fontes.Count} veículos no feed")" SemEspaco="true">
+            <div class="lista">
+                @foreach (var (fonte, quantidade) in Fontes)
+                {
+                    <div class="lista-item">
+                        <span class="titulo">@fonte</span>
+                        <span class="linha-fim meta">@quantidade</span>
+                    </div>
+                }
+            </div>
+        </Cartao>
+    </div>
+</div>
+
+@code {
+    private const string TodasCategorias = "Todas";
+
+    private string _busca = string.Empty;
+    private string _categoria = TodasCategorias;
+    private bool _carregando;
+    private DateTime _atualizadoEm = DateTime.Now;
+
+    private static IReadOnlyList<string> Categorias =>
+        DadosExemplo.Noticias
+            .Select(n => n.Categoria)
+            .Distinct()
+            .OrderBy(c => c)
+            .Prepend(TodasCategorias)
+            .ToList();
+
+    private List<Noticia> NoticiasFiltradas => DadosExemplo.Noticias
+        .Where(n => _categoria == TodasCategorias || n.Categoria == _categoria)
+        .Where(n => string.IsNullOrWhiteSpace(_busca) || CorrespondeBusca(n))
+        .OrderByDescending(n => n.Destaque)
+        .ThenByDescending(n => n.PublicadoEm)
+        .ToList();
+
+    private bool CorrespondeBusca(Noticia noticia) =>
+        noticia.Titulo.Contains(_busca, StringComparison.OrdinalIgnoreCase)
+        || noticia.Resumo.Contains(_busca, StringComparison.OrdinalIgnoreCase)
+        || noticia.Tickers.Any(t => t.Contains(_busca, StringComparison.OrdinalIgnoreCase));
+
+    private IReadOnlyList<(Sentimento Sentimento, int Quantidade)> ContagemPorSentimento =>
+        Enum.GetValues<Sentimento>()
+            .Select(s => (s, NoticiasFiltradas.Count(n => n.Sentimento == s)))
+            .ToList();
+
+    private IReadOnlyList<(string Ticker, int Quantidade)> TickersMaisCitados =>
+        NoticiasFiltradas
+            .SelectMany(n => n.Tickers)
+            .GroupBy(t => t)
+            .Select(g => (g.Key, g.Count()))
+            .OrderByDescending(x => x.Item2)
+            .ThenBy(x => x.Key)
+            .Take(6)
+            .ToList();
+
+    private static IReadOnlyList<(string Fonte, int Quantidade)> Fontes =>
+        DadosExemplo.Noticias
+            .GroupBy(n => n.Fonte)
+            .Select(g => (g.Key, g.Count()))
+            .OrderByDescending(x => x.Item2)
+            .ToList();
+
+    private int Proporcao(int quantidade)
+    {
+        var total = NoticiasFiltradas.Count;
+        return total == 0 ? 0 : (int)Math.Round((double)quantidade / total * 100);
+    }
+
+    private static string CorSentimento(Sentimento sentimento) => sentimento switch
+    {
+        Sentimento.Positivo => "alta",
+        Sentimento.Negativo => "baixa",
+        _ => "ciano"
+    };
+
+    /// <summary>
+    /// Simula o tempo de resposta do provedor de notícias para validar os estados
+    /// de carregamento do feed. O ponto de troca pela chamada real fica aqui.
+    /// </summary>
+    private async Task Atualizar()
+    {
+        _carregando = true;
+        await Task.Delay(700);
+        _atualizadoEm = DateTime.Now;
+        _carregando = false;
+    }
+}

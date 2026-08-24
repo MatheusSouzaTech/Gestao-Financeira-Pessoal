@@ -1,0 +1,107 @@
+.donut-wrap {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    flex-wrap: wrap;
+}
+
+.donut {
+    position: relative;
+    width: 168px;
+    flex: 0 0 168px;
+}
+
+.donut svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    /* Faz a primeira fatia comecar no topo, como em um relogio. */
+    transform: rotate(-90deg);
+}
+
+.trilha {
+    fill: none;
+    stroke: var(--superficie-3);
+    stroke-width: 15;
+}
+
+.fatia {
+    fill: none;
+    stroke-width: 15;
+    stroke-linecap: butt;
+    transition: opacity .15s;
+}
+
+.donut svg:hover .fatia {
+    opacity: .45;
+}
+
+.donut svg .fatia:hover {
+    opacity: 1;
+}
+
+.donut-centro {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    pointer-events: none;
+}
+
+.donut-centro .rotulo {
+    color: var(--texto-fraco);
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+}
+
+.donut-centro strong {
+    font-size: 1.05rem;
+    font-weight: 650;
+}
+
+.donut-legenda {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex: 1;
+    min-width: 210px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.donut-legenda li {
+    display: grid;
+    grid-template-columns: 10px 1fr auto auto;
+    align-items: center;
+    gap: 10px;
+    font-size: .83rem;
+}
+
+.donut-legenda i {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+}
+
+.donut-legenda .nome {
+    color: var(--texto-suave);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.donut-legenda .pct {
+    color: var(--texto-fraco);
+    font-size: .78rem;
+}
+
+.donut-legenda .valor {
+    font-weight: 600;
+    min-width: 92px;
+    text-align: right;
+}

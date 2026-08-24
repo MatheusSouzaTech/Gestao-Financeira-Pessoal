@@ -1,0 +1,24 @@
+.topo-cotacoes {
+    gap: 18px;
+}
+
+.cotacao {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 7px;
+    font-size: .82rem;
+    color: var(--texto-suave);
+}
+
+.cotacao b {
+    color: var(--texto-fraco);
+    font-size: .72rem;
+    letter-spacing: .06em;
+}
+
+/* Cotacoes competem com o titulo em telas estreitas. */
+@media (max-width: 760px) {
+    .topo-cotacoes {
+        display: none;
+    }
+}

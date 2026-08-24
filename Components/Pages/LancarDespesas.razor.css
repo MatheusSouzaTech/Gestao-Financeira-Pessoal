@@ -1,0 +1,44 @@
+/* Amostras de cor do cadastro de tipos de despesa. */
+.amostra-cor {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    padding: 0;
+    transition: transform .12s, border-color .12s;
+}
+
+.amostra-cor:hover {
+    transform: scale(1.08);
+}
+
+.amostra-cor.ativa {
+    border-color: var(--texto);
+}
+
+.lista-categorias {
+    margin-top: 18px;
+    border-top: 1px solid var(--borda);
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.item-categoria {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 2px;
+    border-bottom: 1px solid var(--borda);
+}
+
+.item-categoria:last-child {
+    border-bottom: none;
+}
+
+.item-categoria .ponto {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex: 0 0 9px;
+}

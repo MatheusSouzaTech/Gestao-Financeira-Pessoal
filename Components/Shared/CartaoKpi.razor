@@ -1,0 +1,39 @@
+@* Indicador numerico do dashboard: rotulo com icone, valor destacado e nota de apoio. *@
+
+<div class="kpi">
+    <div class="kpi-rotulo">
+        <span class="kpi-icone f-@Cor"><Icone Nome="@IconeNome" /></span>
+        <span>@Rotulo</span>
+    </div>
+    <div class="kpi-valor num @(DestacarValor ? $"c-{Cor}" : null)">@Valor</div>
+    <div class="kpi-nota">
+        @if (Variacao is not null)
+        {
+            <span class="var-pct @Formato.ClasseVariacao(Variacao.Value)">
+                @Formato.SetaVariacao(Variacao.Value) @Formato.Percentual(Math.Abs(Variacao.Value))
+            </span>
+            <span> @Nota</span>
+        }
+        else
+        {
+            @Nota
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Rotulo { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Valor { get; set; } = string.Empty;
+    [Parameter] public string? Nota { get; set; }
+
+    /// <summary>Token de cor do design system: alta, baixa, ambar, ciano ou roxo.</summary>
+    [Parameter] public string Cor { get; set; } = "ciano";
+
+    [Parameter] public string IconeNome { get; set; } = "circulo";
+
+    /// <summary>Variacao percentual em relacao ao periodo anterior; omita para nao exibir.</summary>
+    [Parameter] public decimal? Variacao { get; set; }
+
+    /// <summary>Aplica a cor do indicador tambem ao valor (usado em saldo/resultado).</summary>
+    [Parameter] public bool DestacarValor { get; set; }
+}

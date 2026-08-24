@@ -1,0 +1,211 @@
+@page "/"
+
+<PageTitle>Dashboard — Gestão Financeira</PageTitle>
+
+<div class="pagina-topo">
+    <div>
+        <h2>Dashboard</h2>
+        <p>Visão consolidada do mês, evolução dos últimos 6 meses e posição em bolsa.</p>
+    </div>
+    <div class="linha linha-fim">
+        @foreach (var opcao in Periodos)
+        {
+            <button type="button" class="chip @(_periodo == opcao.Key ? "ativo" : null)"
+                    @onclick="() => _periodo = opcao.Key">
+                @opcao.Value
+            </button>
+        }
+    </div>
+</div>
+
+<div class="pilha">
+    <section class="grade grade-4">
+        <CartaoKpi Rotulo="Receitas do mês" Valor="@Formato.Moeda(MesCorrente.Receitas)"
+                   Cor="alta" IconeNome="seta-cima" Variacao="@VariacaoReceitas" Nota="vs. mês anterior" />
+        <CartaoKpi Rotulo="Despesas do mês" Valor="@Formato.Moeda(DespesasDoMes)"
+                   Cor="baixa" IconeNome="seta-baixo" Variacao="@VariacaoDespesas" Nota="vs. mês anterior" />
+        <CartaoKpi Rotulo="Saldo do mês" Valor="@Formato.Moeda(SaldoDoMes)"
+                   Cor="@(SaldoDoMes >= 0 ? "alta" : "baixa")" IconeNome="carteira" DestacarValor="true"
+                   Nota="@($"{PercentualComprometido:N0}% da receita comprometida")" />
+        <CartaoKpi Rotulo="A vencer / em atraso" Valor="@Formato.Moeda(TotalPendente)"
+                   Cor="ambar" IconeNome="alerta"
+                   Nota="@($"{QuantidadePendente} lançamentos • {QuantidadeAtrasada} em atraso")" />
+    </section>
+
+    <section class="grade grade-2-1">
+        <Cartao Titulo="Receitas x despesas" Legenda="Últimos 6 meses">
+            <GraficoBarras Series="DadosExemplo.Evolucao" />
+        </Cartao>
+
+        <Cartao Titulo="Despesas por categoria" Legenda="@MesCorrente.Mes">
+            <GraficoDonut Fatias="FatiasPorCategoria" RotuloCentro="Despesas" />
+        </Cartao>
+    </section>
+
+    <section class="grade grade-4">
+        @foreach (var indice in DadosExemplo.Indices)
+        {
+            <div class="kpi">
+                <div class="kpi-rotulo">
+                    <span>@indice.Nome</span>
+                    <span class="linha-fim var-pct @Formato.ClasseVariacao(indice.VariacaoPct)">
+                        @Formato.SetaVariacao(indice.VariacaoPct) @Formato.Percentual(Math.Abs(indice.VariacaoPct))
+                    </span>
+                </div>
+                <div class="kpi-valor num">@ValorIndice(indice)</div>
+                <div class="kpi-nota">@indice.Descricao</div>
+            </div>
+        }
+    </section>
+
+    <section class="grade grade-2-1">
+        <Cartao Titulo="Carteira de investimentos" Legenda="@($"Posição de {Formato.Moeda(PatrimonioAtivos)} • resultado de {Formato.Moeda(ResultadoAtivos)}")" SemEspaco="true">
+            <div class="tabela-wrap">
+                <table class="tabela">
+                    <thead>
+                        <tr>
+                            <th>Ativo</th>
+                            <th class="dir">Preço</th>
+                            <th class="dir">Dia</th>
+                            <th class="dir">Qtd.</th>
+                            <th class="dir">Posição</th>
+                            <th class="dir">Resultado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ativo in DadosExemplo.Ativos)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="titulo">@ativo.Ticker</div>
+                                    <div class="meta">@ativo.Nome</div>
+                                </td>
+                                <td class="dir num">@Formato.Moeda(ativo.Preco)</td>
+                                <td class="dir num @Formato.ClasseVariacao(ativo.VariacaoPct)">
+                                    @Formato.Percentual(ativo.VariacaoPct)
+                                </td>
+                                <td class="dir num">@ativo.Quantidade</td>
+                                <td class="dir num">@Formato.Moeda(ativo.ValorPosicao)</td>
+                                <td class="dir num @Formato.ClasseVariacao(ativo.ResultadoValor)">
+                                    @Formato.Moeda(ativo.ResultadoValor)
+                                    <div class="meta">@Formato.Percentual(ativo.ResultadoPct)</div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </Cartao>
+
+        <Cartao Titulo="Próximos vencimentos" Legenda="Ordenados por data" SemEspaco="true">
+            @if (ProximosVencimentos.Count == 0)
+            {
+                <EstadoVazio Titulo="Nada a vencer" Descricao="Todos os lançamentos do período estão quitados."
+                             IconeNome="ok" />
+            }
+            else
+            {
+                <div class="lista">
+                    @foreach (var item in ProximosVencimentos)
+                    {
+                        <div class="lista-item">
+                            <div style="min-width:0;flex:1">
+                                <div class="titulo">@item.Descricao</div>
+                                <div class="meta">
+                                    @DadosExemplo.NomeConta(item.ContaId) • @Formato.Data(item.Vencimento)
+                                    @if (item.Parcelado)
+                                    {
+                                        <text> • parcela @item.RotuloParcela</text>
+                                    }
+                                </div>
+                            </div>
+                            <div style="text-align:right">
+                                <div class="num" style="font-weight:600">@Formato.Moeda(item.Valor)</div>
+                                <span class="badge-st @Formato.ClasseStatus(item.Status)">@Formato.Rotulo(item.Status)</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </Cartao>
+    </section>
+</div>
+
+@code {
+    private static readonly Dictionary<string, string> Periodos = new()
+    {
+        ["mes"] = "Mês atual",
+        ["trimestre"] = "Trimestre",
+        ["ano"] = "Ano"
+    };
+
+    private string _periodo = "mes";
+
+    private static readonly DateOnly Hoje = DateOnly.FromDateTime(DateTime.Today);
+
+    /// <summary>Lancamentos do periodo selecionado nos filtros do topo.</summary>
+    private IReadOnlyList<Lancamento> LancamentosDoPeriodo => DadosExemplo.Lancamentos
+        .Where(l => _periodo switch
+        {
+            "trimestre" => l.Vencimento >= Hoje.AddMonths(-2) && l.Vencimento <= FimDoMes,
+            "ano" => l.Vencimento.Year == Hoje.Year,
+            _ => l.Vencimento.Year == Hoje.Year && l.Vencimento.Month == Hoje.Month
+        })
+        .ToList();
+
+    private static DateOnly FimDoMes =>
+        new(Hoje.Year, Hoje.Month, DateTime.DaysInMonth(Hoje.Year, Hoje.Month));
+
+    private ResumoMes MesCorrente => DadosExemplo.Evolucao[^1];
+
+    private decimal DespesasDoMes => LancamentosDoPeriodo.Sum(l => l.Valor);
+
+    private decimal SaldoDoMes => MesCorrente.Receitas - DespesasDoMes;
+
+    private decimal PercentualComprometido =>
+        MesCorrente.Receitas == 0 ? 0 : DespesasDoMes / MesCorrente.Receitas * 100;
+
+    private decimal TotalPendente =>
+        LancamentosDoPeriodo.Where(l => l.Status != StatusPagamento.Pago).Sum(l => l.Valor);
+
+    private int QuantidadePendente =>
+        LancamentosDoPeriodo.Count(l => l.Status != StatusPagamento.Pago);
+
+    private int QuantidadeAtrasada =>
+        LancamentosDoPeriodo.Count(l => l.Status == StatusPagamento.Atrasado);
+
+    private decimal VariacaoReceitas => Variacao(m => m.Receitas);
+
+    private decimal VariacaoDespesas => Variacao(m => m.Despesas);
+
+    private static decimal Variacao(Func<ResumoMes, decimal> seletor)
+    {
+        var serie = DadosExemplo.Evolucao;
+        if (serie.Count < 2) return 0;
+        var anterior = seletor(serie[^2]);
+        return anterior == 0 ? 0 : (seletor(serie[^1]) - anterior) / anterior * 100;
+    }
+
+    private IReadOnlyList<Fatia> FatiasPorCategoria => LancamentosDoPeriodo
+        .GroupBy(l => l.CategoriaId)
+        .Select(g => new Fatia(DadosExemplo.NomeCategoria(g.Key), g.Sum(l => l.Valor), DadosExemplo.CorCategoria(g.Key)))
+        .OrderByDescending(f => f.Valor)
+        .ToList();
+
+    private decimal PatrimonioAtivos => DadosExemplo.Ativos.Sum(a => a.ValorPosicao);
+
+    private decimal ResultadoAtivos => DadosExemplo.Ativos.Sum(a => a.ResultadoValor);
+
+    private List<Lancamento> ProximosVencimentos => DadosExemplo.Lancamentos
+        .Where(l => l.Status != StatusPagamento.Pago && l.Vencimento >= Hoje.AddDays(-30))
+        .OrderBy(l => l.Vencimento)
+        .Take(6)
+        .ToList();
+
+    private static string ValorIndice(IndiceMercado indice) => indice.Formato switch
+    {
+        "moeda4" => "R$ " + Formato.Numero(indice.Valor, 4),
+        "percentual" => Formato.Numero(indice.Valor, 2) + "%",
+        _ => Formato.Numero(indice.Valor, 0) + " pts"
+    };
+}

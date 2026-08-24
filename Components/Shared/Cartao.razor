@@ -1,0 +1,35 @@
+@* Cartao padrao: cabecalho opcional com titulo, legenda e area de acoes. *@
+
+<div class="card @Class">
+    @if (!string.IsNullOrWhiteSpace(Titulo) || Acoes is not null)
+    {
+        <div class="card-topo">
+            <div>
+                <h3>@Titulo</h3>
+                @if (!string.IsNullOrWhiteSpace(Legenda))
+                {
+                    <div class="legenda">@Legenda</div>
+                }
+            </div>
+            @if (Acoes is not null)
+            {
+                <div class="linha linha-fim">@Acoes</div>
+            }
+        </div>
+    }
+    <div class="card-corpo @(SemEspaco ? "sem-espaco" : null)">
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? Titulo { get; set; }
+    [Parameter] public string? Legenda { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Remove o padding interno — usado quando o corpo e uma tabela ou lista.</summary>
+    [Parameter] public bool SemEspaco { get; set; }
+
+    [Parameter] public RenderFragment? Acoes { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

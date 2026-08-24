@@ -1,0 +1,55 @@
+@inherits LayoutComponentBase
+
+<div class="app-shell @(_menuAberto ? "menu-aberto" : null)">
+    <aside class="app-menu">
+        <NavMenu OnNavegar="FecharMenu" />
+    </aside>
+
+    <div class="app-corpo">
+        <header class="app-topo">
+            <button type="button" class="btn btn-icone menu-toggle" title="Menu" @onclick="AlternarMenu">
+                <Icone Nome="menu" />
+            </button>
+
+            <div>
+                <h1>Gestão Financeira</h1>
+                <div class="subtitulo">@DataHoje</div>
+            </div>
+
+            <div class="linha linha-fim topo-cotacoes">
+                @foreach (var indice in DadosExemplo.Indices.Take(2))
+                {
+                    <span class="cotacao">
+                        <b>@indice.Nome</b>
+                        <span class="num">@ValorIndice(indice)</span>
+                        <span class="var-pct @Formato.ClasseVariacao(indice.VariacaoPct)">
+                            @Formato.SetaVariacao(indice.VariacaoPct) @Formato.Percentual(Math.Abs(indice.VariacaoPct))
+                        </span>
+                    </span>
+                }
+            </div>
+        </header>
+
+        <main class="app-conteudo">
+            @Body
+        </main>
+    </div>
+</div>
+
+@code {
+    private bool _menuAberto;
+
+    private static string DataHoje =>
+        DateTime.Today.ToString("dddd, dd 'de' MMMM 'de' yyyy", new System.Globalization.CultureInfo("pt-BR"));
+
+    private void AlternarMenu() => _menuAberto = !_menuAberto;
+
+    private void FecharMenu() => _menuAberto = false;
+
+    private static string ValorIndice(IndiceMercado indice) => indice.Formato switch
+    {
+        "moeda4" => Formato.Numero(indice.Valor, 4),
+        "percentual" => Formato.Numero(indice.Valor, 2) + "%",
+        _ => Formato.Numero(indice.Valor, 0)
+    };
+}

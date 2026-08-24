@@ -1,0 +1,287 @@
+@page "/contas"
+
+<PageTitle>Controle de contas — Gestão Financeira</PageTitle>
+
+<div class="pagina-topo">
+    <div>
+        <h2>Controle de contas</h2>
+        <p>Acompanhe as despesas internas de cada conta e cartão, o uso de limite e as parcelas em aberto.</p>
+    </div>
+    <div class="linha linha-fim">
+        <button type="button" class="chip @(_apenasAbertos ? "ativo" : null)" @onclick="() => _apenasAbertos = !_apenasAbertos">
+            <Icone Nome="filtro" /> Apenas em aberto
+        </button>
+    </div>
+</div>
+
+<div class="pilha">
+    <section class="grade grade-4">
+        <CartaoKpi Rotulo="Disponível em contas" Valor="@Formato.Moeda(SaldoEmContas)"
+                   Cor="alta" IconeNome="banco" Nota="Somatório de contas e carteiras" />
+        <CartaoKpi Rotulo="Dívida em cartões" Valor="@Formato.Moeda(DividaCartoes)"
+                   Cor="baixa" IconeNome="cartao" DestacarValor="true"
+                   Nota="@($"{PercentualLimiteUsado:N0}% do limite total utilizado")" />
+        <CartaoKpi Rotulo="Investido" Valor="@Formato.Moeda(TotalInvestido)"
+                   Cor="roxo" IconeNome="cofre" Nota="Carteiras de investimento" />
+        <CartaoKpi Rotulo="Parcelas em aberto" Valor="@Formato.Moeda(TotalParcelasAbertas)"
+                   Cor="ambar" IconeNome="calendario"
+                   Nota="@($"{QuantidadeParcelasAbertas} parcelas a vencer")" />
+    </section>
+
+    <section class="grade grade-1-2">
+        <div class="pilha">
+            @foreach (var conta in DadosExemplo.Contas)
+            {
+                @* Div em vez de button: o container flex de <button> no WebView2
+                   sobrepoe blocos empilhados. role/tabindex preservam a acessibilidade. *@
+                <div class="conta-card @(_contaSelecionadaId == conta.Id ? "ativa" : null)"
+                     role="button" tabindex="0" @onclick="() => _contaSelecionadaId = conta.Id">
+                    <div class="conta-cabecalho">
+                        <span class="conta-icone f-@CorPorTipo(conta.Tipo)">
+                            <Icone Nome="@IconePorTipo(conta.Tipo)" />
+                        </span>
+                        <div class="conta-identificacao">
+                            <span class="titulo">@conta.Nome</span>
+                            <span class="conta-instituicao">@conta.Instituicao • @Formato.Rotulo(conta.Tipo)</span>
+                        </div>
+                        <div class="conta-valores">
+                            <span class="num @Formato.ClasseVariacao(conta.Saldo)">@Formato.Moeda(conta.Saldo)</span>
+                            <span class="meta num">@Formato.Moeda(TotalDoMes(conta.Id)) no mês</span>
+                        </div>
+                    </div>
+
+                    @if (conta.Limite > 0)
+                    {
+                        <div class="conta-limite">
+                            <div class="barra">
+                                <span style="width:@((int)PercentualUso(conta))%; background: var(--@CorUso(conta))"></span>
+                            </div>
+                            <div class="conta-limite-info">
+                                <span>
+                                    Limite: <b class="num">@Formato.Moeda(Math.Abs(conta.Saldo))</b>
+                                    de <span class="num">@Formato.Moeda(conta.Limite)</span>
+                                </span>
+                                <span>Fecha dia @conta.DiaFechamento • vence dia @conta.DiaVencimento</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="pilha">
+            <Cartao Titulo="@($"Despesas internas — {ContaSelecionada.Nome}")"
+                    Legenda="@($"{LancamentosDaConta.Count} lançamentos • {Formato.Moeda(LancamentosDaConta.Sum(l => l.Valor))}")"
+                    SemEspaco="true">
+                <Acoes>
+                    <span class="badge-st f-ambar sem-ponto">Pendente @Formato.Moeda(PendenteDaConta)</span>
+                    <span class="badge-st f-alta sem-ponto">Pago @Formato.Moeda(PagoDaConta)</span>
+                </Acoes>
+                <ChildContent>
+                    <div class="tabela-wrap">
+                        <table class="tabela">
+                            <thead>
+                                <tr>
+                                    <th>Descrição</th>
+                                    <th>Tipo</th>
+                                    <th>Vencimento</th>
+                                    <th class="cen">Parcela</th>
+                                    <th class="dir">Valor</th>
+                                    <th class="cen">Situação</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (LancamentosDaConta.Count == 0)
+                                {
+                                    <tr class="tabela-vazia">
+                                        <td colspan="7">
+                                            <EstadoVazio Titulo="Nenhuma despesa nesta conta"
+                                                         Descricao="Lance despesas na página de lançamentos para vê-las aqui."
+                                                         IconeNome="carteira" />
+                                        </td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    @foreach (var item in LancamentosDaConta)
+                                    {
+                                        <tr @key="item.Id">
+                                            <td>
+                                                <div class="titulo">@item.Descricao</div>
+                                                <div class="meta">@Formato.Rotulo(item.Forma)</div>
+                                            </td>
+                                            <td>
+                                                <span class="badge-st f-@DadosExemplo.CorCategoria(item.CategoriaId)">
+                                                    @DadosExemplo.NomeCategoria(item.CategoriaId)
+                                                </span>
+                                            </td>
+                                            <td class="num">@Formato.Data(item.Vencimento)</td>
+                                            <td class="cen num c-suave">@item.RotuloParcela</td>
+                                            <td class="dir num" style="font-weight:600">@Formato.Moeda(item.Valor)</td>
+                                            <td class="cen">
+                                                <span class="badge-st @Formato.ClasseStatus(item.Status)">@Formato.Rotulo(item.Status)</span>
+                                            </td>
+                                            <td class="dir">
+                                                <button type="button"
+                                                        class="btn btn-sm @(item.Status == StatusPagamento.Pago ? "btn-fantasma" : "btn-alta")"
+                                                        @onclick="() => AlternarPagamento(item)">
+                                                    @(item.Status == StatusPagamento.Pago ? "Reabrir" : "Dar baixa")
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </ChildContent>
+            </Cartao>
+
+            <div class="grade grade-2">
+                <Cartao Titulo="Composição por tipo" Legenda="Despesas desta conta no período">
+                    <GraficoDonut Fatias="FatiasDaConta" RotuloCentro="Conta" />
+                </Cartao>
+
+                <Cartao Titulo="Parcelas em aberto" Legenda="Compromissos futuros desta conta" SemEspaco="true">
+                    @if (ParcelasDaConta.Count == 0)
+                    {
+                        <EstadoVazio Titulo="Sem parcelamentos ativos" IconeNome="ok" />
+                    }
+                    else
+                    {
+                        <div class="lista">
+                            @foreach (var grupo in ParcelasDaConta)
+                            {
+                                <div class="lista-item">
+                                    <div style="min-width:0;flex:1">
+                                        <div class="titulo">@grupo.Descricao</div>
+                                        <div class="meta">
+                                            @grupo.Restantes de @grupo.Total parcelas • próxima em @Formato.Data(grupo.Proxima)
+                                        </div>
+                                    </div>
+                                    <div style="text-align:right">
+                                        <div class="num" style="font-weight:600">@Formato.Moeda(grupo.Saldo)</div>
+                                        <div class="meta">@Formato.Moeda(grupo.ValorParcela) / mês</div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </Cartao>
+            </div>
+        </div>
+    </section>
+</div>
+
+@code {
+    private int _contaSelecionadaId = DadosExemplo.Contas[0].Id;
+    private bool _apenasAbertos;
+
+    private static readonly DateOnly Hoje = DateOnly.FromDateTime(DateTime.Today);
+
+    private Conta ContaSelecionada =>
+        DadosExemplo.BuscarConta(_contaSelecionadaId) ?? DadosExemplo.Contas[0];
+
+    private decimal SaldoEmContas => DadosExemplo.Contas
+        .Where(c => c.Tipo is TipoConta.ContaCorrente or TipoConta.Poupanca or TipoConta.Carteira)
+        .Sum(c => c.Saldo);
+
+    private decimal DividaCartoes => DadosExemplo.Contas
+        .Where(c => c.Tipo == TipoConta.Cartao)
+        .Sum(c => c.Saldo);
+
+    private decimal TotalInvestido => DadosExemplo.Contas
+        .Where(c => c.Tipo == TipoConta.Investimento)
+        .Sum(c => c.Saldo);
+
+    private decimal PercentualLimiteUsado
+    {
+        get
+        {
+            var limite = DadosExemplo.Contas.Sum(c => c.Limite);
+            return limite == 0 ? 0 : Math.Abs(DividaCartoes) / limite * 100;
+        }
+    }
+
+    private IEnumerable<Lancamento> ParcelasAbertas => DadosExemplo.Lancamentos
+        .Where(l => l.Parcelado && l.Status != StatusPagamento.Pago);
+
+    private decimal TotalParcelasAbertas => ParcelasAbertas.Sum(l => l.Valor);
+
+    private int QuantidadeParcelasAbertas => ParcelasAbertas.Count();
+
+    private List<Lancamento> LancamentosDaConta => DadosExemplo.Lancamentos
+        .Where(l => l.ContaId == _contaSelecionadaId)
+        .Where(l => !_apenasAbertos || l.Status != StatusPagamento.Pago)
+        .OrderBy(l => l.Vencimento)
+        .ToList();
+
+    private decimal PendenteDaConta =>
+        LancamentosDaConta.Where(l => l.Status != StatusPagamento.Pago).Sum(l => l.Valor);
+
+    private decimal PagoDaConta =>
+        LancamentosDaConta.Where(l => l.Status == StatusPagamento.Pago).Sum(l => l.Valor);
+
+    private IReadOnlyList<Fatia> FatiasDaConta => LancamentosDaConta
+        .GroupBy(l => l.CategoriaId)
+        .Select(g => new Fatia(DadosExemplo.NomeCategoria(g.Key), g.Sum(l => l.Valor), DadosExemplo.CorCategoria(g.Key)))
+        .OrderByDescending(f => f.Valor)
+        .ToList();
+
+    /// <summary>Parcelamentos da conta agrupados pela descricao, com o saldo restante.</summary>
+    private List<ResumoParcelamento> ParcelasDaConta => DadosExemplo.Lancamentos
+        .Where(l => l.ContaId == _contaSelecionadaId && l.Parcelado && l.Status != StatusPagamento.Pago)
+        .GroupBy(l => l.Descricao)
+        .Select(g => new ResumoParcelamento(
+            g.Key,
+            g.Count(),
+            g.Max(l => l.TotalParcelas),
+            g.Sum(l => l.Valor),
+            g.Min(l => l.Valor),
+            g.Min(l => l.Vencimento)))
+        .OrderBy(p => p.Proxima)
+        .ToList();
+
+    private decimal TotalDoMes(int contaId) => DadosExemplo.Lancamentos
+        .Where(l => l.ContaId == contaId && l.Vencimento.Year == Hoje.Year && l.Vencimento.Month == Hoje.Month)
+        .Sum(l => l.Valor);
+
+    private static decimal PercentualUso(Conta conta) =>
+        conta.Limite == 0 ? 0 : Math.Min(Math.Abs(conta.Saldo) / conta.Limite * 100, 100);
+
+    /// <summary>Uso do limite muda de cor a partir de 50% e 80%, como alerta visual.</summary>
+    private static string CorUso(Conta conta) => PercentualUso(conta) switch
+    {
+        >= 80 => "baixa",
+        >= 50 => "ambar",
+        _ => "alta"
+    };
+
+    private static string IconePorTipo(TipoConta tipo) => tipo switch
+    {
+        TipoConta.Cartao => "cartao",
+        TipoConta.Investimento => "cofre",
+        TipoConta.Carteira => "carteira",
+        _ => "banco"
+    };
+
+    private static string CorPorTipo(TipoConta tipo) => tipo switch
+    {
+        TipoConta.Cartao => "baixa",
+        TipoConta.Investimento => "roxo",
+        TipoConta.Carteira => "ambar",
+        _ => "ciano"
+    };
+
+    private static void AlternarPagamento(Lancamento item) =>
+        item.Status = item.Status == StatusPagamento.Pago ? StatusPagamento.Pendente : StatusPagamento.Pago;
+
+    private sealed record ResumoParcelamento(
+        string Descricao,
+        int Restantes,
+        int Total,
+        decimal Saldo,
+        decimal ValorParcela,
+        DateOnly Proxima);
+}

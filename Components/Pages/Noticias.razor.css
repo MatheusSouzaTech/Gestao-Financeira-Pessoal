@@ -1,0 +1,97 @@
+/* Campo de busca com icone embutido. */
+.busca-campo {
+    position: relative;
+}
+
+.busca-campo input {
+    padding-left: 38px;
+}
+
+.busca-campo ::deep svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: var(--texto-fraco);
+    pointer-events: none;
+}
+
+/* Cartao de noticia. */
+.noticia {
+    background: var(--superficie);
+    border: 1px solid var(--borda);
+    border-radius: var(--raio);
+    padding: 16px;
+    box-shadow: var(--sombra-sm);
+    transition: border-color .15s;
+}
+
+.noticia:hover {
+    border-color: var(--borda-forte);
+}
+
+/* Manchete principal ganha faixa lateral para se destacar no feed. */
+.noticia.destaque {
+    border-left: 3px solid var(--ciano-500);
+}
+
+.noticia h3 {
+    font-size: 1.02rem;
+    line-height: 1.35;
+    margin: 10px 0 0;
+}
+
+.noticia p {
+    margin: 8px 0 0;
+    color: var(--texto-suave);
+    font-size: .87rem;
+    line-height: 1.55;
+}
+
+.noticia-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: .76rem;
+}
+
+.noticia-meta .fonte {
+    color: var(--texto-suave);
+    font-weight: 600;
+}
+
+.noticia-meta ::deep svg {
+    width: 12px;
+    height: 12px;
+    vertical-align: -2px;
+}
+
+.noticia-rodape {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--borda);
+    font-size: .8rem;
+}
+
+.noticia-rodape ::deep svg {
+    width: 13px;
+    height: 13px;
+    vertical-align: -2px;
+}
+
+.ticker {
+    padding: 3px 9px;
+    border-radius: var(--raio-sm);
+    background: var(--superficie-3);
+    color: var(--texto-suave);
+    font-size: .74rem;
+    font-weight: 600;
+    letter-spacing: .03em;
+}

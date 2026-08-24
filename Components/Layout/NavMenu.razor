@@ -1,0 +1,39 @@
+<div class="menu-marca">
+    <span class="logo"><Icone Nome="alta" /></span>
+    <span>Gestão Financeira</span>
+</div>
+
+<div class="menu-secao">Navegação</div>
+
+<nav class="menu-lista" @onclick="NotificarNavegacao">
+    @foreach (var item in Itens)
+    {
+        <NavLink class="menu-item" href="@item.Rota" Match="@(item.Rota == "" ? NavLinkMatch.All : NavLinkMatch.Prefix)">
+            <Icone Nome="@item.Icone" />
+            <span>@item.Titulo</span>
+        </NavLink>
+    }
+</nav>
+
+<div class="menu-rodape">
+    Período de referência<br />
+    <strong class="c-suave">@MesReferencia</strong>
+</div>
+
+@code {
+    /// <summary>Notifica o layout para fechar o menu lateral em telas pequenas.</summary>
+    [Parameter] public EventCallback OnNavegar { get; set; }
+
+    private static readonly (string Rota, string Titulo, string Icone)[] Itens =
+    [
+        ("", "Dashboard", "painel"),
+        ("despesas", "Lançar despesas", "lancamento"),
+        ("contas", "Controle de contas", "carteira"),
+        ("noticias", "Notícias de mercado", "jornal")
+    ];
+
+    private static string MesReferencia =>
+        DateTime.Today.ToString("MMMM 'de' yyyy", new System.Globalization.CultureInfo("pt-BR"));
+
+    private Task NotificarNavegacao() => OnNavegar.InvokeAsync();
+}

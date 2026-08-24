@@ -1,0 +1,923 @@
+/* ==========================================================================
+   Gestao Financeira — design system (dark)
+   Base visual unica do sistema. Bootstrap entra apenas como reset/grid;
+   toda a identidade e o comportamento dos componentes ficam aqui.
+
+   Paleta segue convencao de mercado financeiro: verde = alta/entrada,
+   vermelho = baixa/saida, ambar = atencao/vencimento, ciano = acao.
+   ========================================================================== */
+
+:root {
+    /* Fundos e superficies (grafite azulado, padrao de terminal financeiro) */
+    --fundo: #0a0f1a;
+    --superficie: #111a2b;
+    --superficie-2: #16213a;
+    --superficie-3: #1c2a47;
+    --borda: #1f2d47;
+    --borda-forte: #2c3f60;
+
+    /* Texto */
+    --texto: #e8eef7;
+    --texto-suave: #9db0cc;
+    /* Contraste minimo legivel sobre --superficie no WebView (~4.5:1). */
+    --texto-fraco: #7f92ae;
+
+    /* Marca / acao */
+    --ciano-500: #22d3ee;
+    --ciano-600: #0891b2;
+    --ciano-fraco: rgba(34, 211, 238, .12);
+
+    /* Semanticas de mercado */
+    --alta: #16c784;
+    --alta-fraco: rgba(22, 199, 132, .13);
+    --baixa: #ea3943;
+    --baixa-fraco: rgba(234, 57, 67, .13);
+    --ambar: #f0b429;
+    --ambar-fraco: rgba(240, 180, 41, .13);
+    --roxo: #a78bfa;
+    --roxo-fraco: rgba(167, 139, 250, .13);
+
+    /* Alias para permitir montar var(--<token>) a partir do nome da cor
+       cadastrado na categoria (usado nos graficos e badges). */
+    --ciano: var(--ciano-500);
+
+    /* Formas */
+    --raio: 12px;
+    --raio-sm: 8px;
+    --raio-pill: 999px;
+    --sombra-sm: 0 1px 2px rgba(0, 0, 0, .35);
+    --sombra-md: 0 6px 18px rgba(0, 0, 0, .35);
+    --sombra-lg: 0 18px 44px rgba(0, 0, 0, .5);
+
+    --largura-menu: 248px;
+    --altura-topo: 62px;
+
+    color-scheme: dark;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    height: 100%;
+    /* Layout de aplicativo: a janela nunca rola, apenas a area de conteudo,
+       mantendo menu e barra superior sempre visiveis. */
+    overflow: hidden;
+    background: var(--fundo);
+    color: var(--texto);
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+    font-size: 15px;
+    -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3, h4 {
+    margin: 0;
+    font-weight: 600;
+    letter-spacing: -.015em;
+}
+
+a {
+    color: var(--ciano-500);
+    text-decoration: none;
+}
+
+a:hover {
+    color: var(--ciano-500);
+    text-decoration: underline;
+}
+
+/* Evita zoom acidental no iOS ao focar campos. */
+input, select, textarea, button {
+    font-family: inherit;
+    font-size: 16px;
+}
+
+/* Numeros monetarios alinhados em coluna exigem largura fixa por digito. */
+.num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+}
+
+/* Presente no index.html para o notch do iOS; irrelevante no desktop/Android. */
+.status-bar-safe-area {
+    display: none;
+}
+
+/* ============================== Layout ============================== */
+
+.app-shell {
+    display: flex;
+    height: 100dvh;
+    overflow: hidden;
+}
+
+.app-menu {
+    width: var(--largura-menu);
+    flex: 0 0 var(--largura-menu);
+    background: linear-gradient(180deg, #0d1524 0%, #0a1020 100%);
+    border-right: 1px solid var(--borda);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.app-corpo {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.app-topo {
+    height: var(--altura-topo);
+    flex: 0 0 var(--altura-topo);
+    border-bottom: 1px solid var(--borda);
+    background: rgba(17, 26, 43, .72);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 24px;
+}
+
+.app-topo h1 {
+    font-size: 1.05rem;
+}
+
+.app-topo .subtitulo {
+    color: var(--texto-fraco);
+    font-size: .78rem;
+    margin-top: 2px;
+}
+
+.app-conteudo {
+    flex: 1;
+    overflow-y: auto;
+    padding: 22px 24px 40px;
+}
+
+/* ============================== Menu ============================== */
+
+.menu-marca {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: var(--altura-topo);
+    padding: 0 18px;
+    border-bottom: 1px solid var(--borda);
+    font-weight: 600;
+    letter-spacing: -.02em;
+    color: var(--texto);
+}
+
+.menu-marca .logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, var(--ciano-600), var(--alta));
+    color: #04121b;
+    flex: 0 0 auto;
+}
+
+.menu-secao {
+    padding: 18px 14px 6px;
+    font-size: .68rem;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    color: var(--texto-fraco);
+}
+
+.menu-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 10px;
+    overflow-y: auto;
+}
+
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 12px;
+    border-radius: var(--raio-sm);
+    color: var(--texto-suave);
+    font-size: .9rem;
+    font-weight: 500;
+    transition: background .15s, color .15s;
+}
+
+.menu-item:hover {
+    background: var(--superficie-2);
+    color: var(--texto);
+    text-decoration: none;
+}
+
+.menu-item.active {
+    background: var(--ciano-fraco);
+    color: var(--ciano-500);
+    box-shadow: inset 2px 0 0 var(--ciano-500);
+}
+
+.menu-item svg {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+}
+
+.menu-rodape {
+    margin-top: auto;
+    padding: 14px;
+    border-top: 1px solid var(--borda);
+    color: var(--texto-fraco);
+    font-size: .74rem;
+}
+
+/* ============================== Grid ============================== */
+
+.grade {
+    display: grid;
+    gap: 16px;
+}
+
+.grade-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grade-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grade-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grade-2-1 { grid-template-columns: 2fr 1fr; }
+.grade-1-2 { grid-template-columns: 1fr 2fr; }
+
+@media (max-width: 1200px) {
+    .grade-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grade-3, .grade-2-1, .grade-1-2 { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 760px) {
+    .grade-4, .grade-2 { grid-template-columns: minmax(0, 1fr); }
+}
+
+.pilha {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.linha {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.linha-fim {
+    margin-left: auto;
+}
+
+/* ============================== Cartao ============================== */
+
+.card {
+    background: var(--superficie);
+    border: 1px solid var(--borda);
+    border-radius: var(--raio);
+    box-shadow: var(--sombra-sm);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.card-topo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--borda);
+}
+
+.card-topo h3 {
+    font-size: .95rem;
+}
+
+.card-topo .legenda {
+    color: var(--texto-fraco);
+    font-size: .76rem;
+    margin-top: 2px;
+}
+
+.card-corpo {
+    padding: 16px;
+    min-width: 0;
+}
+
+.card-corpo.sem-espaco {
+    padding: 0;
+}
+
+/* ============================== KPI ============================== */
+
+.kpi {
+    background: var(--superficie);
+    border: 1px solid var(--borda);
+    border-radius: var(--raio);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: var(--sombra-sm);
+}
+
+.kpi-rotulo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--texto-suave);
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+}
+
+.kpi-icone {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 26px;
+}
+
+.kpi-icone svg { width: 14px; height: 14px; }
+
+.kpi-valor {
+    font-size: 1.55rem;
+    font-weight: 650;
+    letter-spacing: -.03em;
+    line-height: 1.1;
+}
+
+.kpi-nota {
+    color: var(--texto-fraco);
+    font-size: .78rem;
+}
+
+/* ============================== Cores utilitarias ============================== */
+
+.c-alta { color: var(--alta); }
+.c-baixa { color: var(--baixa); }
+.c-ambar { color: var(--ambar); }
+.c-ciano { color: var(--ciano-500); }
+.c-roxo { color: var(--roxo); }
+.c-suave { color: var(--texto-suave); }
+.c-fraco { color: var(--texto-fraco); }
+
+.f-alta { background: var(--alta-fraco); color: var(--alta); }
+.f-baixa { background: var(--baixa-fraco); color: var(--baixa); }
+.f-ambar { background: var(--ambar-fraco); color: var(--ambar); }
+.f-ciano { background: var(--ciano-fraco); color: var(--ciano-500); }
+.f-roxo { background: var(--roxo-fraco); color: var(--roxo); }
+
+/* ============================== Badge / chip ============================== */
+
+.badge-st {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: var(--raio-pill);
+    font-size: .74rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.badge-st::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.badge-st.sem-ponto::before { display: none; }
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: var(--raio-pill);
+    border: 1px solid var(--borda-forte);
+    background: transparent;
+    color: var(--texto-suave);
+    font-size: .8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+}
+
+.chip:hover {
+    color: var(--texto);
+    border-color: var(--ciano-600);
+}
+
+.chip.ativo {
+    background: var(--ciano-fraco);
+    border-color: var(--ciano-600);
+    color: var(--ciano-500);
+}
+
+/* Variacao percentual com seta, padrao de cotacao. */
+.var-pct {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: .82rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ============================== Tabela ============================== */
+
+.tabela-wrap {
+    overflow-x: auto;
+}
+
+.tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .88rem;
+}
+
+.tabela th {
+    text-align: left;
+    padding: 11px 16px;
+    color: var(--texto-fraco);
+    font-size: .72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    border-bottom: 1px solid var(--borda);
+    white-space: nowrap;
+    background: var(--superficie);
+    position: sticky;
+    top: 0;
+}
+
+.tabela td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--borda);
+    vertical-align: middle;
+}
+
+.tabela tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.tabela tbody tr:hover td {
+    background: var(--superficie-2);
+}
+
+.tabela .dir {
+    text-align: right;
+}
+
+.tabela .cen {
+    text-align: center;
+}
+
+.tabela-vazia td {
+    padding: 34px 16px;
+    text-align: center;
+    color: var(--texto-fraco);
+}
+
+/* ============================== Formulario ============================== */
+
+.form-grade {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+}
+
+.campo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.campo > label {
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--texto-suave);
+}
+
+.campo .ajuda {
+    font-size: .72rem;
+    color: var(--texto-fraco);
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: var(--raio-sm);
+    border: 1px solid var(--borda-forte);
+    background: var(--superficie-2);
+    color: var(--texto);
+    font-size: .9rem;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.campo textarea {
+    resize: vertical;
+    min-height: 74px;
+}
+
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+    border-color: var(--ciano-600);
+    box-shadow: 0 0 0 3px var(--ciano-fraco);
+}
+
+.campo input::placeholder,
+.campo textarea::placeholder {
+    color: var(--texto-fraco);
+}
+
+.campo input[type=checkbox] {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--ciano-600);
+}
+
+.campo-inline {
+    flex-direction: row;
+    align-items: center;
+    gap: 9px;
+}
+
+.campo-inline > label {
+    font-size: .88rem;
+    font-weight: 500;
+    color: var(--texto);
+}
+
+.campo .invalid {
+    border-color: var(--baixa);
+}
+
+.validation-message {
+    color: var(--baixa);
+    font-size: .74rem;
+}
+
+/* ============================== Botao ============================== */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 16px;
+    border-radius: var(--raio-sm);
+    border: 1px solid transparent;
+    font-size: .87rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: filter .15s, background .15s, border-color .15s, color .15s;
+    white-space: nowrap;
+}
+
+.btn svg { width: 15px; height: 15px; }
+
+.btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.btn:not(:disabled):hover {
+    filter: brightness(1.12);
+}
+
+.btn-primario {
+    background: var(--ciano-600);
+    color: #041018;
+}
+
+.btn-alta {
+    background: var(--alta);
+    color: #04160e;
+}
+
+.btn-baixa {
+    background: var(--baixa);
+    color: #fff;
+}
+
+.btn-neutro {
+    background: var(--superficie-3);
+    color: var(--texto);
+    border-color: var(--borda-forte);
+}
+
+.btn-fantasma {
+    background: transparent;
+    color: var(--texto-suave);
+    border-color: var(--borda-forte);
+}
+
+.btn-fantasma:hover {
+    color: var(--texto);
+}
+
+.btn-icone {
+    padding: 7px;
+    background: transparent;
+    border-color: transparent;
+    color: var(--texto-fraco);
+}
+
+.btn-icone:hover {
+    background: var(--superficie-3);
+    color: var(--texto);
+}
+
+.btn-sm {
+    padding: 6px 11px;
+    font-size: .79rem;
+}
+
+/* ============================== Grafico de barras ==============================
+   Global (e nao CSS isolado) porque os rotulos do eixo sao gerados como
+   MarkupString — ver comentario em GraficoBarras.razor. */
+
+.gr-barras {
+    width: 100%;
+    height: auto;
+    display: block;
+    overflow: visible;
+}
+
+.gr-grade {
+    stroke: var(--borda);
+    stroke-width: 1;
+}
+
+.gr-eixo {
+    fill: var(--texto-fraco);
+    font-size: 11px;
+}
+
+.gr-receita { fill: var(--alta); }
+.gr-despesa { fill: var(--baixa); }
+
+.gr-barras rect:hover {
+    filter: brightness(1.25);
+}
+
+.gr-legenda {
+    display: flex;
+    gap: 18px;
+    justify-content: center;
+    margin-top: 10px;
+    color: var(--texto-suave);
+    font-size: .8rem;
+}
+
+.gr-legenda span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.gr-legenda i {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+}
+
+.gr-p-receita { background: var(--alta); }
+.gr-p-despesa { background: var(--baixa); }
+
+/* ============================== Aviso ============================== */
+
+.aviso {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 14px;
+    border-radius: var(--raio-sm);
+    border: 1px solid transparent;
+    font-size: .85rem;
+    font-weight: 500;
+}
+
+.aviso svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+}
+
+.aviso-ok {
+    background: var(--alta-fraco);
+    color: var(--alta);
+    border-color: rgba(22, 199, 132, .32);
+}
+
+.aviso-atencao {
+    background: var(--ambar-fraco);
+    color: var(--ambar);
+    border-color: rgba(240, 180, 41, .32);
+}
+
+.aviso-erro {
+    background: var(--baixa-fraco);
+    color: var(--baixa);
+    border-color: rgba(234, 57, 67, .32);
+}
+
+.aviso-info {
+    background: var(--ciano-fraco);
+    color: var(--ciano-500);
+    border-color: rgba(34, 211, 238, .3);
+}
+
+/* ============================== Barra de progresso ============================== */
+
+.barra {
+    height: 7px;
+    border-radius: var(--raio-pill);
+    background: var(--superficie-3);
+    overflow: hidden;
+}
+
+.barra > span {
+    display: block;
+    height: 100%;
+    border-radius: var(--raio-pill);
+    background: var(--ciano-500);
+    transition: width .3s ease;
+}
+
+/* ============================== Estado vazio / carregando ============================== */
+
+.estado-vazio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 46px 20px;
+    text-align: center;
+    color: var(--texto-fraco);
+}
+
+.estado-vazio svg {
+    width: 34px;
+    height: 34px;
+    opacity: .6;
+}
+
+.estado-vazio strong {
+    color: var(--texto-suave);
+    font-weight: 600;
+}
+
+.skeleton {
+    background: linear-gradient(90deg, var(--superficie-2) 25%, var(--superficie-3) 50%, var(--superficie-2) 75%);
+    background-size: 200% 100%;
+    animation: brilho 1.3s infinite;
+    border-radius: var(--raio-sm);
+}
+
+@keyframes brilho {
+    to { background-position: -200% 0; }
+}
+
+/* ============================== Cabecalho de pagina ============================== */
+
+.pagina-topo {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.pagina-topo h2 {
+    font-size: 1.3rem;
+}
+
+.pagina-topo p {
+    margin: 4px 0 0;
+    color: var(--texto-fraco);
+    font-size: .85rem;
+}
+
+/* ============================== Lista de itens ============================== */
+
+.lista {
+    display: flex;
+    flex-direction: column;
+}
+
+.lista-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--borda);
+}
+
+.lista-item:last-child {
+    border-bottom: none;
+}
+
+.lista-item:hover {
+    background: var(--superficie-2);
+}
+
+/* Par titulo/meta usado em listas e celulas de tabela. */
+.titulo {
+    font-size: .89rem;
+    font-weight: 550;
+}
+
+.meta {
+    color: var(--texto-fraco);
+    font-size: .76rem;
+    margin-top: 3px;
+}
+
+/* ============================== Erros do Blazor ============================== */
+
+#blazor-error-ui {
+    background: var(--baixa);
+    color: #fff;
+    bottom: 0;
+    box-shadow: 0 -1px 12px rgba(0, 0, 0, .5);
+    box-sizing: border-box;
+    display: none;
+    left: 0;
+    padding: .7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+#blazor-error-ui .reload {
+    color: #fff;
+    text-decoration: underline;
+}
+
+#blazor-error-ui .dismiss {
+    cursor: pointer;
+    position: absolute;
+    right: .75rem;
+    top: .5rem;
+}
+
+.blazor-error-boundary {
+    background: var(--baixa);
+    padding: 1rem;
+    color: #fff;
+    border-radius: var(--raio);
+}
+
+.blazor-error-boundary::after {
+    content: "Ocorreu um erro inesperado.";
+}
+
+/* ============================== Responsivo (menu colapsavel) ============================== */
+
+.menu-toggle {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    .app-menu {
+        position: fixed;
+        z-index: 40;
+        height: 100dvh;
+        transform: translateX(-100%);
+        transition: transform .2s ease;
+        box-shadow: var(--sombra-lg);
+    }
+
+    .app-shell.menu-aberto .app-menu {
+        transform: translateX(0);
+    }
+
+    .menu-toggle {
+        display: inline-flex;
+    }
+
+    .app-conteudo {
+        padding: 18px 16px 40px;
+    }
+}

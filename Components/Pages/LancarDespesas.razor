@@ -1,0 +1,423 @@
+@page "/despesas"
+@using System.ComponentModel.DataAnnotations
+
+<PageTitle>Lançar despesas — Gestão Financeira</PageTitle>
+
+<div class="pagina-topo">
+    <div>
+        <h2>Lançamento de despesas</h2>
+        <p>Registre faturas de cartão, contas e parcelamentos, e mantenha os tipos de despesa atualizados.</p>
+    </div>
+</div>
+
+<div class="pilha">
+    @if (_aviso is not null)
+    {
+        <div class="aviso aviso-ok">
+            <Icone Nome="ok" /> @_aviso
+        </div>
+    }
+
+    <section class="grade grade-2-1">
+        <Cartao Titulo="Nova despesa" Legenda="Parcelamentos geram um lançamento por parcela">
+            <EditForm Model="_form" OnValidSubmit="SalvarDespesa">
+                <DataAnnotationsValidator />
+
+                <div class="form-grade">
+                    <div class="campo" style="grid-column: span 2">
+                        <label for="descricao">Descrição</label>
+                        <InputText id="descricao" @bind-Value="_form.Descricao"
+                                   placeholder="Ex.: Fatura Nubank, energia elétrica, notebook" />
+                        <ValidationMessage For="() => _form.Descricao" />
+                    </div>
+
+                    <div class="campo">
+                        <label for="valor">Valor total (R$)</label>
+                        <InputNumber id="valor" @bind-Value="_form.Valor" step="0.01" placeholder="0,00" />
+                        <ValidationMessage For="() => _form.Valor" />
+                    </div>
+
+                    <div class="campo">
+                        <label for="vencimento">1º vencimento</label>
+                        <InputDate id="vencimento" @bind-Value="_form.Vencimento" />
+                        <ValidationMessage For="() => _form.Vencimento" />
+                    </div>
+
+                    <div class="campo">
+                        <label for="categoria">Tipo de despesa</label>
+                        <InputSelect id="categoria" @bind-Value="_form.CategoriaId">
+                            <option value="0">Selecione...</option>
+                            @foreach (var categoria in DadosExemplo.Categorias)
+                            {
+                                <option value="@categoria.Id">@categoria.Nome (@Formato.Rotulo(categoria.Tipo))</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="() => _form.CategoriaId" />
+                    </div>
+
+                    <div class="campo">
+                        <label for="conta">Conta / cartão</label>
+                        <InputSelect id="conta" @bind-Value="_form.ContaId">
+                            <option value="0">Selecione...</option>
+                            @foreach (var conta in DadosExemplo.Contas)
+                            {
+                                <option value="@conta.Id">@conta.Nome</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="() => _form.ContaId" />
+                    </div>
+
+                    <div class="campo">
+                        <label for="forma">Forma de pagamento</label>
+                        <InputSelect id="forma" @bind-Value="_form.Forma">
+                            @foreach (var forma in Enum.GetValues<FormaPagamento>())
+                            {
+                                <option value="@forma">@Formato.Rotulo(forma)</option>
+                            }
+                        </InputSelect>
+                    </div>
+
+                    <div class="campo">
+                        <label for="status">Situação</label>
+                        <InputSelect id="status" @bind-Value="_form.Status">
+                            @foreach (var status in Enum.GetValues<StatusPagamento>())
+                            {
+                                <option value="@status">@Formato.Rotulo(status)</option>
+                            }
+                        </InputSelect>
+                    </div>
+
+                    <div class="campo">
+                        <label for="parcelas">Nº de parcelas</label>
+                        <InputNumber id="parcelas" @bind-Value="_form.TotalParcelas" min="1" max="48" />
+                        <ValidationMessage For="() => _form.TotalParcelas" />
+                        <span class="ajuda">1 = pagamento à vista</span>
+                    </div>
+
+                    <div class="campo" style="grid-column: 1 / -1">
+                        <label for="observacao">Observação</label>
+                        <InputTextArea id="observacao" @bind-Value="_form.Observacao"
+                                       placeholder="Informações complementares (opcional)" />
+                    </div>
+                </div>
+
+                @if (_form.TotalParcelas > 1 && _form.Valor > 0)
+                {
+                    <div class="aviso aviso-info" style="margin-top:14px">
+                        <Icone Nome="calendario" />
+                        <span>
+                            @_form.TotalParcelas parcelas de <strong class="num">@Formato.Moeda(ValorParcela)</strong>,
+                            de @Formato.MesAno(_form.Vencimento) até @Formato.MesAno(_form.Vencimento.AddMonths(_form.TotalParcelas - 1))
+                        </span>
+                    </div>
+                }
+
+                <div class="linha" style="margin-top:18px">
+                    <button type="submit" class="btn btn-primario">
+                        <Icone Nome="ok" /> Salvar lançamento
+                    </button>
+                    <button type="button" class="btn btn-fantasma" @onclick="LimparFormulario">
+                        <Icone Nome="fechar" /> Limpar
+                    </button>
+                </div>
+            </EditForm>
+        </Cartao>
+
+        <Cartao Titulo="Tipos de despesa" Legenda="@($"{DadosExemplo.Categorias.Count} cadastrados")">
+            <EditForm Model="_formCategoria" OnValidSubmit="SalvarCategoria">
+                <DataAnnotationsValidator />
+
+                <div class="form-grade">
+                    <div class="campo" style="grid-column: 1 / -1">
+                        <label for="cat-nome">Nome</label>
+                        <InputText id="cat-nome" @bind-Value="_formCategoria.Nome" placeholder="Ex.: Pets" />
+                        <ValidationMessage For="() => _formCategoria.Nome" />
+                    </div>
+
+                    <div class="campo">
+                        <label for="cat-tipo">Natureza</label>
+                        <InputSelect id="cat-tipo" @bind-Value="_formCategoria.Tipo">
+                            @foreach (var tipo in Enum.GetValues<TipoDespesa>())
+                            {
+                                <option value="@tipo">@Formato.Rotulo(tipo)</option>
+                            }
+                        </InputSelect>
+                    </div>
+
+                    <div class="campo">
+                        <label for="cat-orcamento">Orçamento mensal (R$)</label>
+                        <InputNumber id="cat-orcamento" @bind-Value="_formCategoria.OrcamentoMensal" step="0.01" />
+                        <ValidationMessage For="() => _formCategoria.OrcamentoMensal" />
+                    </div>
+
+                    <div class="campo" style="grid-column: 1 / -1">
+                        <label>Cor de identificação</label>
+                        <div class="linha">
+                            @foreach (var cor in Cores)
+                            {
+                                <button type="button" title="@cor"
+                                        class="amostra-cor @(_formCategoria.Cor == cor ? "ativa" : null)"
+                                        style="background: var(--@cor)"
+                                        @onclick="() => _formCategoria.Cor = cor"></button>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-neutro btn-sm" style="margin-top:14px">
+                    <Icone Nome="lancamento" /> Adicionar tipo
+                </button>
+            </EditForm>
+
+            <div class="lista-categorias">
+                @foreach (var categoria in DadosExemplo.Categorias)
+                {
+                    <div class="item-categoria">
+                        <span class="ponto" style="background: var(--@categoria.Cor)"></span>
+                        <div style="min-width:0;flex:1">
+                            <div class="titulo">@categoria.Nome</div>
+                            <div class="meta">@Formato.Rotulo(categoria.Tipo) • orçamento @Formato.Moeda(categoria.OrcamentoMensal)</div>
+                        </div>
+                        <button type="button" class="btn btn-icone" title="Remover"
+                                @onclick="() => RemoverCategoria(categoria)">
+                            <Icone Nome="lixeira" />
+                        </button>
+                    </div>
+                }
+            </div>
+        </Cartao>
+    </section>
+
+    <Cartao Titulo="Lançamentos registrados" Legenda="@($"{LancamentosFiltrados.Count} de {DadosExemplo.Lancamentos.Count} lançamentos • total {Formato.Moeda(TotalFiltrado)}")" SemEspaco="true">
+        <Acoes>
+            <div class="campo" style="min-width:190px">
+                <input type="search" placeholder="Buscar descrição..." @bind="_busca" @bind:event="oninput" />
+            </div>
+            <div class="campo" style="min-width:150px">
+                <select @bind="_filtroCategoria">
+                    <option value="0">Todos os tipos</option>
+                    @foreach (var categoria in DadosExemplo.Categorias)
+                    {
+                        <option value="@categoria.Id">@categoria.Nome</option>
+                    }
+                </select>
+            </div>
+            <div class="campo" style="min-width:150px">
+                <select @bind="_filtroStatus">
+                    <option value="todos">Todas as situações</option>
+                    @foreach (var status in Enum.GetValues<StatusPagamento>())
+                    {
+                        <option value="@status">@Formato.Rotulo(status)</option>
+                    }
+                </select>
+            </div>
+        </Acoes>
+        <ChildContent>
+        <div class="tabela-wrap">
+            <table class="tabela">
+                <thead>
+                    <tr>
+                        <th>Descrição</th>
+                        <th>Tipo</th>
+                        <th>Conta</th>
+                        <th>Vencimento</th>
+                        <th class="cen">Parcela</th>
+                        <th>Forma</th>
+                        <th class="dir">Valor</th>
+                        <th class="cen">Situação</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (LancamentosFiltrados.Count == 0)
+                    {
+                        <tr class="tabela-vazia">
+                            <td colspan="9">
+                                <EstadoVazio Titulo="Nenhum lançamento encontrado"
+                                             Descricao="Ajuste os filtros ou registre uma nova despesa." />
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in LancamentosFiltrados)
+                        {
+                            <tr @key="item.Id">
+                                <td>
+                                    <div class="titulo">@item.Descricao</div>
+                                    @if (!string.IsNullOrWhiteSpace(item.Observacao))
+                                    {
+                                        <div class="meta">@item.Observacao</div>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge-st f-@DadosExemplo.CorCategoria(item.CategoriaId)">
+                                        @DadosExemplo.NomeCategoria(item.CategoriaId)
+                                    </span>
+                                </td>
+                                <td class="c-suave">@DadosExemplo.NomeConta(item.ContaId)</td>
+                                <td class="num">@Formato.Data(item.Vencimento)</td>
+                                <td class="cen num c-suave">@item.RotuloParcela</td>
+                                <td class="c-suave">@Formato.Rotulo(item.Forma)</td>
+                                <td class="dir num" style="font-weight:600">@Formato.Moeda(item.Valor)</td>
+                                <td class="cen">
+                                    <span class="badge-st @Formato.ClasseStatus(item.Status)">@Formato.Rotulo(item.Status)</span>
+                                </td>
+                                <td class="dir">
+                                    <button type="button" class="btn btn-icone" title="Excluir"
+                                            @onclick="() => RemoverLancamento(item)">
+                                        <Icone Nome="lixeira" />
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+        </ChildContent>
+    </Cartao>
+</div>
+
+@code {
+    private static readonly string[] Cores = ["ciano", "alta", "baixa", "ambar", "roxo"];
+
+    private DespesaForm _form = new();
+    private CategoriaForm _formCategoria = new();
+    private string? _aviso;
+
+    private string _busca = string.Empty;
+    private int _filtroCategoria;
+    private string _filtroStatus = "todos";
+
+    private decimal ValorParcela => _form.TotalParcelas <= 1
+        ? _form.Valor
+        : Math.Round(_form.Valor / _form.TotalParcelas, 2, MidpointRounding.AwayFromZero);
+
+    private List<Lancamento> LancamentosFiltrados => DadosExemplo.Lancamentos
+        .Where(l => _filtroCategoria == 0 || l.CategoriaId == _filtroCategoria)
+        .Where(l => _filtroStatus == "todos" || l.Status.ToString() == _filtroStatus)
+        .Where(l => string.IsNullOrWhiteSpace(_busca) ||
+                    l.Descricao.Contains(_busca, StringComparison.OrdinalIgnoreCase))
+        .OrderByDescending(l => l.Vencimento)
+        .ToList();
+
+    private decimal TotalFiltrado => LancamentosFiltrados.Sum(l => l.Valor);
+
+    private void SalvarDespesa()
+    {
+        var total = _form.TotalParcelas;
+        var valorParcela = ValorParcela;
+
+        for (var i = 0; i < total; i++)
+        {
+            // A ultima parcela absorve a diferenca de centavos do arredondamento.
+            var valor = i == total - 1 ? _form.Valor - valorParcela * (total - 1) : valorParcela;
+
+            DadosExemplo.Lancamentos.Add(new Lancamento
+            {
+                Id = DadosExemplo.NovoLancamentoId(),
+                Descricao = _form.Descricao.Trim(),
+                Valor = valor,
+                Vencimento = _form.Vencimento.AddMonths(i),
+                CategoriaId = _form.CategoriaId,
+                ContaId = _form.ContaId,
+                Forma = _form.Forma,
+                // Somente a primeira parcela herda a situacao informada; as futuras nascem pendentes.
+                Status = i == 0 ? _form.Status : StatusPagamento.Pendente,
+                Parcela = i + 1,
+                TotalParcelas = total,
+                Observacao = _form.Observacao.Trim()
+            });
+        }
+
+        _aviso = total > 1
+            ? $"{total} parcelas de \"{_form.Descricao}\" registradas."
+            : $"Lançamento \"{_form.Descricao}\" registrado.";
+
+        _form = new DespesaForm();
+    }
+
+    private void LimparFormulario()
+    {
+        _form = new DespesaForm();
+        _aviso = null;
+    }
+
+    private void SalvarCategoria()
+    {
+        DadosExemplo.Categorias.Add(new Categoria
+        {
+            Id = DadosExemplo.NovaCategoriaId(),
+            Nome = _formCategoria.Nome.Trim(),
+            Tipo = _formCategoria.Tipo,
+            OrcamentoMensal = _formCategoria.OrcamentoMensal,
+            Cor = _formCategoria.Cor
+        });
+
+        _aviso = $"Tipo de despesa \"{_formCategoria.Nome}\" cadastrado.";
+        _formCategoria = new CategoriaForm();
+    }
+
+    private void RemoverCategoria(Categoria categoria)
+    {
+        // Categoria em uso deixaria lancamentos orfaos na listagem.
+        if (DadosExemplo.Lancamentos.Any(l => l.CategoriaId == categoria.Id))
+        {
+            _aviso = $"\"{categoria.Nome}\" possui lançamentos vinculados e não pode ser removido.";
+            return;
+        }
+
+        DadosExemplo.Categorias.Remove(categoria);
+        _aviso = $"Tipo \"{categoria.Nome}\" removido.";
+    }
+
+    private void RemoverLancamento(Lancamento item)
+    {
+        DadosExemplo.Lancamentos.Remove(item);
+        _aviso = $"Lançamento \"{item.Descricao}\" excluído.";
+    }
+
+    private sealed class DespesaForm
+    {
+        [Required(ErrorMessage = "Informe a descrição.")]
+        [StringLength(80, MinimumLength = 3, ErrorMessage = "Use de 3 a 80 caracteres.")]
+        public string Descricao { get; set; } = string.Empty;
+
+        [Range(0.01, 9_999_999, ErrorMessage = "Informe um valor maior que zero.")]
+        public decimal Valor { get; set; }
+
+        [Required(ErrorMessage = "Informe o vencimento.")]
+        public DateOnly Vencimento { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+
+        [Range(1, int.MaxValue, ErrorMessage = "Selecione o tipo de despesa.")]
+        public int CategoriaId { get; set; }
+
+        [Range(1, int.MaxValue, ErrorMessage = "Selecione a conta ou cartão.")]
+        public int ContaId { get; set; }
+
+        public FormaPagamento Forma { get; set; } = FormaPagamento.Credito;
+
+        public StatusPagamento Status { get; set; } = StatusPagamento.Pendente;
+
+        [Range(1, 48, ErrorMessage = "De 1 a 48 parcelas.")]
+        public int TotalParcelas { get; set; } = 1;
+
+        [StringLength(160, ErrorMessage = "Máximo de 160 caracteres.")]
+        public string Observacao { get; set; } = string.Empty;
+    }
+
+    private sealed class CategoriaForm
+    {
+        [Required(ErrorMessage = "Informe o nome.")]
+        [StringLength(40, MinimumLength = 3, ErrorMessage = "Use de 3 a 40 caracteres.")]
+        public string Nome { get; set; } = string.Empty;
+
+        public TipoDespesa Tipo { get; set; } = TipoDespesa.Variavel;
+
+        [Range(0, 9_999_999, ErrorMessage = "Valor inválido.")]
+        public decimal OrcamentoMensal { get; set; }
+
+        public string Cor { get; set; } = "ciano";
+    }
+}

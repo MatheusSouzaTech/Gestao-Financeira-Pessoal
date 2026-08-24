@@ -1,0 +1,18 @@
+@* Placeholder padrao para listas sem resultado, filtro sem retorno ou falha de carga. *@
+
+<div class="estado-vazio">
+    <Icone Nome="@IconeNome" />
+    <strong>@Titulo</strong>
+    @if (!string.IsNullOrWhiteSpace(Descricao))
+    {
+        <span>@Descricao</span>
+    }
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Titulo { get; set; } = string.Empty;
+    [Parameter] public string? Descricao { get; set; }
+    [Parameter] public string IconeNome { get; set; } = "busca";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

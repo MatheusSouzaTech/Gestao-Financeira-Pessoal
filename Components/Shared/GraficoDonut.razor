@@ -1,0 +1,65 @@
+@*
+    Grafico de rosca em SVG puro, desenhado com stroke-dasharray sobre circulos
+    concentricos — tecnica mais leve que arcos em <path> e sem lib externa.
+*@
+@using System.Globalization
+
+@if (Total <= 0)
+{
+    <EstadoVazio Titulo="Sem despesas no período" IconeNome="pizza" />
+}
+else
+{
+    <div class="donut-wrap">
+        <div class="donut">
+            <svg viewBox="0 0 140 140" role="img" aria-label="Distribuição de despesas por categoria">
+                <circle class="trilha" cx="70" cy="70" r="@Raio" />
+                @{
+                    var acumulado = 0m;
+                }
+                @foreach (var fatia in Fatias)
+                {
+                    var comprimento = (double)(fatia.Valor / Total) * Circunferencia;
+                    var deslocamento = (double)(acumulado / Total) * Circunferencia;
+                    acumulado += fatia.Valor;
+
+                    <circle class="fatia" cx="70" cy="70" r="@Raio"
+                            style="stroke: var(--@fatia.Cor)"
+                            stroke-dasharray="@Num(comprimento) @Num(Circunferencia - comprimento)"
+                            stroke-dashoffset="@Num(-deslocamento)">
+                        <title>@fatia.Rotulo — @Formato.Moeda(fatia.Valor)</title>
+                    </circle>
+                }
+            </svg>
+            <div class="donut-centro">
+                <span class="rotulo">@RotuloCentro</span>
+                <strong class="num">@Formato.MoedaCurta(Total)</strong>
+            </div>
+        </div>
+
+        <ul class="donut-legenda">
+            @foreach (var fatia in Fatias)
+            {
+                <li>
+                    <i style="background: var(--@fatia.Cor)"></i>
+                    <span class="nome">@fatia.Rotulo</span>
+                    <span class="pct num">@Formato.Numero(fatia.Valor / Total * 100, 1)%</span>
+                    <span class="valor num">@Formato.Moeda(fatia.Valor)</span>
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Fatia> Fatias { get; set; } = [];
+    [Parameter] public string RotuloCentro { get; set; } = "Total";
+
+    private const int Raio = 54;
+    private static readonly double Circunferencia = 2 * Math.PI * Raio;
+
+    private decimal Total => Fatias.Sum(f => f.Valor);
+
+    /// <summary>Serializa coordenadas sem depender da cultura corrente do dispositivo.</summary>
+    private static string Num(double valor) => valor.ToString("0.##", CultureInfo.InvariantCulture);
+}
